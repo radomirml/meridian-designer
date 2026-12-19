@@ -5,11 +5,11 @@
 :root{color-scheme:dark;--muted:#a9b0ba;--amber:#ffaf69;--line:#343940;font:14px/1.45 system-ui,sans-serif;color:#f1f3f5;background:#111418}
 *{box-sizing:border-box}body{margin:auto;max-width:1230px;padding:24px}
 button,input,select{font:inherit;accent-color:var(--amber);min-width:0;color:inherit}
-button,select,input[type=text],input[type=number]{background:#22272e;border:1px solid #3c4149;border-radius:8px;padding:8px 11px}
+button,select,input[type=text],input[type=password],input[type=number]{background:#22272e;border:1px solid #3c4149;border-radius:8px;padding:8px 11px}
 button,select,summary,input[type=range]{cursor:pointer}
 button:hover:not(:disabled),select:hover{border-color:var(--amber)}
 button:disabled{opacity:.42;cursor:default}
-button[aria-pressed=true],#save,#apply{background:var(--amber);color:#281609;border-color:transparent;font-weight:650}
+button[aria-pressed=true],#publish,#commit,#save:has(+#publish[hidden]),#apply{background:var(--amber);color:#281609;border-color:transparent;font-weight:650}
 header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .actions{justify-content:flex-start;flex-wrap:wrap}
 header{margin-bottom:20px;flex-wrap:wrap}
@@ -20,6 +20,15 @@ main{display:grid;grid-template-columns:235px minmax(300px,1fr) minmax(290px,325
 section{min-width:0}aside,details,dialog{background:#1a1e24;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
 dialog{max-width:min(400px,94%);width:100%}dialog::backdrop{background:#0009}
 dialog input{width:100%;margin:12px 0}
+#publishDialog{max-width:min(460px,94%);padding:22px}
+#publishDialog h2{font-size:20px}
+#publishDialog p{margin:8px 0 14px;overflow-wrap:anywhere}
+#publishDialog .actions{justify-content:flex-end}
+#publishSummary{line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;border-block:1px solid var(--line);padding:12px 0;margin:12px 0}
+#publishDialog a,#message a{color:var(--amber)}
+#publishDialog input{margin:6px 0 0}
+#publishDialog #publishError{color:#ffb077}
+#publishDialog #publishError:empty{display:none}
 #roster{display:grid;gap:4px;margin:12px -6px}
 .item{display:flex;border-radius:9px;align-items:center;gap:2px}
 .item.chosen{background:#36312d;box-shadow:inset 3px 0 var(--amber)}
@@ -86,7 +95,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <header>
 <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="20" cy="20" r="17"/><path d="M20 3v4M3 20h4M33 20h4M20 33v4M12 14l8 6 9-10"/></svg>
 <div><h1>Meridian</h1><p>Watch face designer · Epix Pro 47 mm</p></div></div>
-<div class="actions"><span id="status" role="status"></span><input id="import" type="file" accept=".json,application/json" hidden><button id="load">Import</button><button id="save">Export JSON</button></div>
+<div class="actions"><span id="status" role="status"></span><input id="import" type="file" accept=".json,application/json" hidden><button id="load">Import</button><button id="save">Export JSON</button><button id="publish" hidden>Save to GitHub</button></div>
 </header>
 <div id="message" hidden role="alert"></div>
 <main>
@@ -152,10 +161,24 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <input id="file" type="file" accept="image/png"><p id="fileNote"></p><button id="purge" hidden>Remove unused artwork</button></details>
 </section>
 </main>
+<dialog id="publishDialog" aria-labelledby="publishTitle">
+<form id="publishForm" autocomplete="off" method="dialog">
+<h2 id="publishTitle">Save to GitHub</h2>
+<p id="publishTarget"></p>
+<div id="publishSummary"></div>
+<p>This makes the entire collection public, including unused artwork. GitHub Actions will rebuild the designer and watch download.</p>
+<label for="token">Fine-grained GitHub token</label>
+<input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" required>
+<p><a id="makeToken" target="_blank" rel="noopener noreferrer">Create a token</a> and select <strong>Only select repositories</strong>. Choose <strong id="repoName"></strong> and give it <strong>Contents · Read and write</strong>. The editor sends the token directly to GitHub for this save and never stores it.</p>
+<p id="publishError" role="alert"></p>
+<div class="actions"><button type="button" id="cancelPublish">Cancel</button><button id="commit">Save to GitHub</button></div>
+</form>
+</dialog>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><p id="hint"></p><input id="entry" type="text" maxlength="24" autocomplete="off" aria-label="Profile name"><p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">Cancel</button><button id="apply">Apply</button></div></form></dialog>
 <div id="art"><img id="sky" src="resources/MeridianWeather.png" alt=""><img id="symbols" src="resources/MeridianIcons.png" alt=""><img id="pomeranian" src="resources/pomeranian.png" alt=""><img id="reindeer" src="resources/reindeer.png" alt=""></div>
 <script>
 const $=s=>document.querySelector(s), dial=$('#dial'), menu=$('#chooser');
+const publishing = null;
 const fallbackStyles = [{"name": "Black", "background": "#000000"}, {"name": "Graphite", "background": "#292931"}, {"name": "Cream", "background": "#EDDFC9"}];
 const seed = {};
 const localArt = [];
@@ -297,7 +320,7 @@ function message(text){
 }
 function saveDraft(){
  try{
-   localStorage.setItem(draftKey,JSON.stringify({config,active,base:seed.revision??1}));
+   localStorage.setItem(draftKey,JSON.stringify({config,active,base:baseline.revision,sha:publishing?.sha}));
    $('#status').textContent='Draft saved locally';
  }catch{$('#status').textContent='Draft in memory · export to keep'}
 }
@@ -579,8 +602,8 @@ $('#undo').onclick=()=>{
  if(!previous.length)return;
  [config,active,index]=JSON.parse(previous.pop());message('');saveDraft();refresh();
 };
-$('#reset').onclick=()=>ask('Reset all profiles?','Restore the configuration this page was built with.',null,()=>{
- checkpoint();config=validate(structuredClone(seed));active=index=0;
+$('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved configuration.',null,()=>{
+ checkpoint();config=structuredClone(baseline);active=index=0;
  try{localStorage.removeItem(draftKey)}catch{}
  $('#status').textContent='Loaded v'+config.revision;message('');refresh();
 });
@@ -646,8 +669,137 @@ $('#save').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'}));
  a.download='profiles.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  latest=Math.max(latest,config.revision);
- message('Exported v'+config.revision+'. Replace profiles.json in the designer repository to publish it.');
+ message('Exported v'+config.revision+' as profiles.json.');
 };
+// GitHub Pages supplies the repository and file SHA at build time.
+function hostedEditor(target,location){
+ if(!target)return false;
+ const [owner,repo]=target.repo.split('/');
+ return location.origin==='https://'+owner.toLowerCase()+'.github.io' &&
+   ['/'+repo+'/','/'+repo+'/index.html'].includes(location.pathname);
+}
+
+function publicationSummary(before,after){
+ const lines=['v'+before.revision+' → v'+after.revision+' · '+after.profiles.length+' profiles · '+after.styles.length+' styles'];
+ for(const [key,label] of [['profiles','profiles'],['styles','styles']]){
+   const old=new Map(before[key].map(item=>[item.name,JSON.stringify(item)]));
+   const added=[],changed=[];
+   for(const item of after[key]){
+     if(!old.has(item.name))added.push(item.name);
+     else if(old.get(item.name)!==JSON.stringify(item))changed.push(item.name);
+     old.delete(item.name);
+   }
+   for(const [action,names] of [['New',added],['Edited',changed],['Removed',[...old.keys()]]]){
+     if(names.length)lines.push(action+' '+(names.length===1?label.slice(0,-1):label)+' · '+names.join(', '));
+   }
+   if(!added.length&&!old.size&&before[key].some((item,i)=>item.name!==after[key][i].name))lines.push('Reordered '+label);
+ }
+ for(const [key,label] of [['defaultStyle','Default style'],['favorites','Favorites'],['centerHold','Center hold'],['artwork','Artwork']]){
+   if(JSON.stringify(before[key])!==JSON.stringify(after[key]))lines.push(label+' changed');
+ }
+ return lines.join('\n');
+}
+
+function publicationDraft(current,base){
+ const next=validate(structuredClone(current));
+ check(JSON.stringify({...next,revision:0})!==JSON.stringify({...base,revision:0}),'No changes to save. Add a profile or edit the current collection first.');
+ next.revision=Math.max(base.revision+1,next.revision);
+ check(next.revision<=2147483647,'The maximum revision has been reached.');
+ return next;
+}
+
+async function commitProfiles(target,next,token){
+ check(/^github_pat_[a-zA-Z0-9_]+$/.test(token),'Enter a fine-grained GitHub token.');
+ const bytes=new TextEncoder().encode(JSON.stringify(next,null,2)+'\n');
+ check(bytes.length<=8000000,'The collection exceeds 8 MB. Remove unused artwork first.');
+ let binary='';
+ for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ const conflict='GitHub has a newer file. Export your draft, reload the designer and reconcile the changes before saving.';
+ let response;
+ try{
+   response=await fetch('https://api.github.com/repos/'+target.repo+'/contents/profiles.json',{
+     method:'PUT',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000),
+     headers:{Accept:'application/vnd.github+json','Content-Type':'application/json',Authorization:'Bearer '+token},
+     body:JSON.stringify({branch:'main',sha:target.sha,content:btoa(binary),message:'Update Meridian profiles to v'+next.revision})
+   });
+ }catch{
+   throw Error('Could not confirm the save. Check the repository before retrying. Your draft is still here.');
+ }
+ if(response.status===409)throw Error(conflict);
+ if(response.status===401)throw Error('GitHub rejected the token. Check its value and expiration.');
+ if([403,404].includes(response.status))throw Error('Check repository access, Contents write permission and branch rules.');
+ if(!response.ok)throw Error('GitHub declined the save (HTTP '+response.status+'). Your draft is still here.');
+ const data=await response.json().catch(()=>null);
+ check(/^[0-9a-f]{40}$/.test(data?.content?.sha)&&/^[0-9a-f]{40}$/.test(data?.commit?.sha),
+   'GitHub accepted the request. Check the repository and reload before editing again.');
+ return {sha:data.content.sha,commit:data.commit.sha};
+}
+
+function enablePublishing(target){
+ const dialog=$('#publishDialog'),secret=$('#token'),error=$('#publishError'),submit=$('#commit');
+ const [owner,repo]=target.repo.split('/');
+ const base='https://github.com/'+target.repo;
+ let pending,busy=false;
+ $('#publish').hidden=false;
+ $('#repoName').textContent=repo;
+ $('#publishTarget').textContent=target.repo+' · main / profiles.json';
+ $('#makeToken').href='https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({
+   name:'Meridian designer',target_name:owner,contents:'write',expires_in:'30'
+ });
+ $('#publish').onclick=()=>{
+   try{
+     pending=publicationDraft(config,baseline);
+     check(!$('#budget').classList.contains('over'),'This draft may exceed the watch download limit. Reduce the fields or artwork before publishing.');
+     $('#publishSummary').textContent=publicationSummary(baseline,pending);
+     error.textContent='';secret.value='';
+     submit.textContent='Save v'+pending.revision;
+     dialog.showModal();secret.focus();
+   }catch(err){message(err.message)}
+ };
+ $('#cancelPublish').onclick=()=>dialog.close();
+ dialog.oncancel=e=>{if(busy)e.preventDefault()};
+ dialog.onclose=()=>{if(!dialog.open){secret.value='';pending=null}};
+ window.addEventListener('pagehide',()=>{secret.value=''});
+ $('#publishForm').onsubmit=async e=>{
+   e.preventDefault();
+   if(busy||!pending)return;
+   busy=submit.disabled=secret.disabled=$('#cancelPublish').disabled=true;
+   const oldLabel=submit.textContent;
+   submit.textContent='Saving…';error.textContent='';
+   const draftAtSubmit=JSON.stringify(config);
+   try{
+     const request=commitProfiles(target,pending,secret.value.trim());
+     secret.value='';
+     const saved=await request;
+     target.sha=saved.sha;
+     baseline=pending;
+     latest=Math.max(latest,baseline.revision);
+     lastExport=JSON.stringify(baseline);
+     if(JSON.stringify(config)===draftAtSubmit){
+       config=structuredClone(baseline);
+       try{
+         const draft=JSON.parse(localStorage.getItem(draftKey));
+         if(JSON.stringify(draft?.config)===draftAtSubmit)localStorage.removeItem(draftKey);
+       }catch{}
+       $('#status').textContent='Saved v'+baseline.revision;
+     }else change();
+     dialog.close();refresh();
+     message('Saved v'+baseline.revision+' to GitHub. Wait for deployment before updating your watch. ');
+     for(const [path,label] of [['/commit/'+saved.commit,'View commit'],['/actions/workflows/pages.yml','Check deployment']]){
+       const link=document.createElement('a');
+       link.href=base+path;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;
+       $('#message').append(' ',link);
+     }
+   }catch(err){error.textContent=err.message;secret.value=''}
+   finally{
+     busy=submit.disabled=secret.disabled=$('#cancelPublish').disabled=false;
+     submit.textContent=oldLabel;
+     if(dialog.open)secret.focus();
+   }
+ };
+}
+if(window.top===window.self&&hostedEditor(publishing,location))enablePublishing(publishing);
+
 $('#element').onchange=e=>{index=+e.target.value;draw()};
 $('#windStyle').onchange=e=>mutate(()=>{
  const p=profile(),keys=Object.keys(p.slots||{});
@@ -708,6 +860,7 @@ dial.onpointermove=e=>{
 dial.onpointerup=dial.onpointercancel=()=>{if(drag===true)change();origin=null;drag=null;clearTimeout(hold)};
 
 config=validate(structuredClone(seed));
+let baseline=structuredClone(config);
 let lastExport=JSON.stringify(config);
 $('#status').textContent='Loaded v'+config.revision;
 try{
@@ -720,8 +873,8 @@ try{
      lastExport=JSON.stringify(config);latest=Math.max(latest,config.revision);$('#status').textContent='Local draft';refresh();
    };
    if(JSON.stringify(saved)===JSON.stringify(config))localStorage.removeItem(draftKey);
-   else if(draft.base===config.revision)restore();
-   else ask('An older local draft exists','The published revision changed. Restore the draft for review or cancel to use the published version.',null,restore);
+   else if(draft.base===config.revision&&(!draft.sha||draft.sha===publishing?.sha))restore();
+   else ask('An older local draft exists','The published collection changed. Restoring this draft replaces it in the editor. Review all changes before saving, or cancel to keep the published version.',null,restore);
  }
 }catch{ $('#status').textContent='Local draft unavailable' }
 refresh();
