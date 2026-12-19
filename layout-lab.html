@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian · Watch face designer</title>
+<style>
+:root{color-scheme:dark;--muted:#a9b0ba;--amber:#ffaf69;--line:#343940;font:14px/1.45 system-ui,sans-serif;color:#f1f3f5;background:#111418}
+*{box-sizing:border-box}body{margin:auto;max-width:1230px;padding:24px}
+button,input,select{font:inherit;accent-color:var(--amber);min-width:0;color:inherit}
+button,select,input[type=text],input[type=number]{background:#22272e;border:1px solid #3c4149;border-radius:8px;padding:8px 11px}
+button,select,summary,input[type=range]{cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--amber)}
+button:disabled{opacity:.42;cursor:default}
+button[aria-pressed=true],#save,#apply{background:var(--amber);color:#281609;border-color:transparent;font-weight:650}
+header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.actions{justify-content:flex-start;flex-wrap:wrap}
+header{margin-bottom:20px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:16px}
+.brand{display:flex;gap:12px;align-items:center}.brand svg{color:var(--amber)}
+p,small,summary{font-size:13px;color:var(--muted)}
+main{display:grid;grid-template-columns:235px minmax(300px,1fr) minmax(290px,325px);gap:20px;align-items:start}
+section{min-width:0}aside,details,dialog{background:#1a1e24;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+dialog{max-width:min(400px,94%);width:100%}dialog::backdrop{background:#0009}
+dialog input{width:100%;margin:12px 0}
+#roster{display:grid;gap:4px;margin:12px -6px}
+.item{display:flex;border-radius:9px;align-items:center;gap:2px}
+.item.chosen{background:#36312d;box-shadow:inset 3px 0 var(--amber)}
+.item button{background:none;border:none;text-align:left;overflow-wrap:anywhere}
+.item button:first-child{flex:1}
+.star{font-size:19px;color:#8f98a6;padding:4px 9px}.star.pinned{color:var(--amber)}
+#manage{gap:4px}#manage button{padding:5px 6px;font-size:13px}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+#budget{accent-color:var(--amber);width:100%;height:8px;margin:8px 0}#budget.over{accent-color:#ff715f}
+#name{font-size:20px;overflow-wrap:anywhere}
+#swatches{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#swatches button{padding:4px;flex:1;display:grid;place-items:center;gap:3px;font-size:12px;overflow-wrap:anywhere}
+#swatches svg{width:32px}
+#swatches button[aria-pressed=true]{background:#36312d;color:var(--amber);border-color:var(--amber)}
+#stylePanel{max-width:470px;margin:16px auto}
+#stylePanel summary{color:inherit}
+#stylePanel input[type=color]{width:46px}
+#face{max-width:465px;position:relative;margin:10px auto}
+#dial{display:block;width:100%;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+#dial:active{cursor:grabbing}
+#view{max-width:470px;margin:auto}
+input[type=range]{width:100%;margin:8px 0 15px}
+output{font-variant-numeric:tabular-nums;color:var(--amber)}
+#sizes{display:flex;gap:6px;margin:8px 0 12px}#sizes button{flex:1}
+#element,#add{flex:1;width:0}#art,[hidden]{display:none!important}
+.controls{margin:10px 0}
+#color{width:40px;height:30px;padding:2px}
+select{max-width:100%}#bg{max-width:45%}
+details{margin-top:12px;padding:12px 15px}
+summary{font-size:14px;font-weight:600;color:inherit}
+#file{max-width:100%;margin:10px 0}#revision{width:90px}
+#note{min-height:38px}#note.warn,.warn,#error{color:#ffb077}
+#status{font-size:13px;color:var(--muted)}#message{padding:12px;background:#322921;border-radius:10px;margin-bottom:12px}
+#chooser{position:absolute;inset:1.8%;border-radius:50%;background:#090b0f;color:#fafafa;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:4%;font-size:clamp(12px,2vw,16px)}
+#choices{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:6px;width:77%;height:52%}
+#choices button{padding:2px;overflow-wrap:anywhere;color:#fff;background:#21252c;border:0;border-radius:12px;line-height:1.1}
+#choices button[data-active=true]{background:#e8a05a;color:#241608}
+#chooser button{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#choices button:active{box-shadow:inset 0 0 0 2px orange}
+#close{background:none;border:none;font-size:13px;color:#bbb}
+@media(max-width:980px){
+ body{padding:12px}main{grid-template-columns:1.2fr 1fr;gap:16px}
+ #library{grid-column:1/-1;padding:12px}#roster{display:flex;overflow:auto;margin:8px 0}.item{flex:none}.item button:first-child{white-space:nowrap}
+ #library hr{margin:10px 0}#budget{width:110px;margin:0}#storage{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .item button{padding:5px 8px}header{margin-bottom:12px}
+}
+@media(min-width:621px) and (max-width:980px){
+ #library{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center}
+ #library hr{display:none}#library>.row:first-child,#roster{grid-column:1/-1}
+ #roster{margin:0}#library .controls{margin:0}#storage h2{font-size:13px}
+ #revision{padding:4px;width:62px}#library #storage{grid-column:1/-1}
+ #library .actions:last-child{justify-content:end}
+}
+@media(max-width:620px){
+ main{display:flex;flex-direction:column;gap:12px}main>*{width:100%}#status{order:3}#view{max-width:390px}
+ #library hr{display:none}#favoriteCount{margin:7px 0}
+ #library>.controls{float:left;gap:5px;margin:6px 0 0}
+ #library .actions:last-child{justify-content:end;margin-top:6px}
+ #revision{width:56px;padding:4px}#library .actions:last-child button{padding:5px}
+ #storage h2{font-size:13px}#budget{width:60px}
+ .brand p{display:none}.brand svg{width:28px}h1{font-size:19px}#manage{gap:4px}#manage button{padding:5px 7px}
+}
+</style>
+<header>
+<div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="20" cy="20" r="17"/><path d="M20 3v4M3 20h4M33 20h4M20 33v4M12 14l8 6 9-10"/></svg>
+<div><h1>Meridian</h1><p>Watch face designer · Epix Pro 47 mm</p></div></div>
+<div class="actions"><span id="status" role="status"></span><input id="import" type="file" accept=".json,application/json" hidden><button id="load">Import</button><button id="save">Export JSON</button></div>
+</header>
+<div id="message" hidden role="alert"></div>
+<main>
+<aside id="library">
+<div class="row"><h2>Profiles</h2><button id="new">+ New</button></div>
+<nav id="roster" aria-label="All profiles"></nav>
+<div class="actions" id="manage"><button id="up" aria-label="Move earlier">↑</button><button id="down" aria-label="Move later">↓</button><button id="rename">Rename</button><button id="copy">Copy</button><button id="delete">Delete</button></div>
+<hr><p id="favoriteCount"></p>
+<hr><div id="storage"><h2>Watch update</h2><progress id="budget" max="6000"></progress><p id="usage"></p></div>
+<div class="row controls"><label for="revision">Revision</label><input id="revision" type="number" min="1" max="2147483647"></div>
+<div class="actions"><button id="undo">Undo</button><button id="reset">Reset all</button></div>
+</aside>
+<section>
+<div class="row"><strong id="name"></strong><button id="open">Quick picker</button></div>
+<div class="row" style="margin-top:12px"><small>Default watch style</small><small id="scope"></small></div>
+<div id="swatches" role="group" aria-label="Default watch style"></div>
+<div id="face">
+<svg id="dial" viewBox="-216 -216 432 432" aria-label="Drag a field or hold the center to choose a favorite."></svg>
+<div id="chooser" hidden><b>Hold to select</b><div id="choices"></div><button id="close">Cancel</button></div>
+</div>
+<div id="view">
+<div class="row"><label for="time">Hand position</label><output id="reading"></output></div>
+<input id="time" type="range" min="0" max="719" value="608">
+<div class="row"><label><input id="guides" type="checkbox" checked> Guides</label><button id="cross">Test overlap</button></div>
+<p>Drag a field to move it. Hold 12 for styles or the center for profiles.</p>
+</div>
+<details id="stylePanel">
+<summary>Edit watch style · <span id="editing"></span></summary>
+<p>Changes apply to every profile using this style.</p>
+<div class="row controls"><label for="paper">Background</label><input id="paper" type="color"><select id="styleImage" aria-label="Style background image"></select></div>
+<div class="row controls"><label for="markers">Hours</label><select id="markers"><option value="baton">Batons</option><option value="slim">Slim</option><option value="dots">Dots</option></select><input id="markerColor" type="color" aria-label="Hour color"><button id="markerColorAuto">Auto</button></div>
+<div class="row controls"><label for="hands">Hands</label><select id="hands"><option value="skeleton">Skeleton</option><option value="solid">Solid</option><option value="needle">Needle</option></select><input id="handColor" type="color" aria-label="Hand color"><button id="handColorAuto">Auto</button></div>
+<div class="row controls"><label for="secondsColor">Seconds</label><input id="secondsColor" type="color"><button id="secondsColorAuto">Auto</button></div>
+<div class="actions"><button id="renameStyle">Rename</button><button id="copyStyle">Duplicate</button><button id="deleteStyle">Delete</button></div>
+</details>
+</section>
+<section>
+<aside>
+<div class="row"><h2>Field placement</h2><small>Sample data</small></div>
+<div class="row controls"><select id="element" aria-label="Selected field"></select><button id="remove">Remove</button></div>
+<div class="row controls" id="windStyleRow" hidden>
+<label for="windStyle">Direction</label>
+<select id="windStyle"><option value="windArrow">Line arrow</option><option value="windDirection">Outline</option><option value="windCompass">Compass letters</option></select>
+</div>
+<div class="row controls"><select id="add" aria-label="Available fields"></select><button id="insert">Add field</button></div>
+<hr>
+<div class="row"><label for="clock">Clock position</label><output id="angle"></output></div>
+<input id="clock" type="range" min="0" max="719" step="1">
+<div class="row"><label for="radius">Distance from center</label><output id="distance"></output></div>
+<input id="radius" type="range" min="0" max="100">
+<span>Size in rows</span><div id="sizes"><button>1</button><button>2</button><button>3</button></div>
+<p id="note" role="status"></p>
+</aside>
+<details open><summary>Dial &amp; hands</summary>
+<div class="row controls"><label for="profileStyle">Style</label><select id="profileStyle"></select></div>
+<div class="row controls"><label for="layout">Layout</label><select id="layout"><option>classic</option><option>plus</option><option>outdoor</option><option>hybrid</option><option>pom</option><option>christmas</option></select>
+<select id="wind" aria-label="Wind units"><option>m/s</option><option>km/h</option><option>mph</option><option>kt</option></select></div>
+<div class="row"><label><input id="minutes" type="checkbox"> Minutes</label><label><input id="fade" type="checkbox"> Adaptive hands</label></div>
+<div class="row controls"><label for="color">Dial</label><input id="color" type="color"><button id="inherit">Auto</button><select id="bg" aria-label="Background image"></select></div>
+<div class="row"><label for="action">Center hold</label><select id="action"><option>picker</option><option>next</option><option>disabled</option></select></div>
+</details>
+<details><summary>Artwork</summary><p>Add a PNG, then select it as a field or background. Uploaded PNGs travel with the configuration, including unused images.</p>
+<input id="file" type="file" accept="image/png"><p id="fileNote"></p><button id="purge" hidden>Remove unused artwork</button></details>
+</section>
+</main>
+<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="hint"></p><input id="entry" type="text" maxlength="24" autocomplete="off" aria-label="Profile name"><p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">Cancel</button><button id="apply">Apply</button></div></form></dialog>
+<div id="art"><img id="sky" src="resources/MeridianWeather.png" alt=""><img id="symbols" src="resources/MeridianIcons.png" alt=""><img id="pomeranian" src="resources/pomeranian.png" alt=""><img id="reindeer" src="resources/reindeer.png" alt=""></div>
+<script>
+const $=s=>document.querySelector(s), dial=$('#dial'), menu=$('#chooser');
+const fallbackStyles = [{"name": "Black", "background": "#000000"}, {"name": "Graphite", "background": "#292931"}, {"name": "Cream", "background": "#EDDFC9"}];
+const seed = {};
+const localArt = [];
+const slots = {"top": [0, -0.46], "bottom": [0, 0.46], "bottomArt": [0, 0.41], "topLeft": [-0.135, -0.46], "topRight": [0.14, -0.46], "left": [-0.53, 0], "right": [0.465, 0], "rightCenter": [0.385, 0], "rightArt": [0.44, 0.09], "leftTop": [-0.36, -0.55], "leftUpper": [-0.39, -0.33], "leftAbove": [-0.43, -0.13], "leftBelow": [-0.43, 0.15], "leftLower": [-0.43, 0.36], "leftBottom": [-0.35, 0.55], "rightTop": [0.36, -0.55], "rightUpper": [0.39, -0.33], "rightAbove": [0.43, -0.13], "rightBelow": [0.43, 0.15], "rightLower": [0.43, 0.36], "rightBottom": [0.35, 0.55]};
+const labels={notifications:'Notifications',pomeranian:'Pomeranian',reindeer:'Reindeer',steps:'Steps',date:'Date',heartRate:'Heart rate',nextSun:'Next sunrise or sunset',battery:'Battery',temperature:'Temperature'};
+const values={notifications:'3',steps:'8432',date:'THU 17',heartRate:'64',nextSun:'18:30',battery:'8d',temperature:'18°'};
+const icons={
+notifications:'<path d="M-10-7H10V7H-10ZM-10-6L0 2L10-6" fill="none" stroke="currentColor" stroke-width="2"/>',
+steps:'<path d="M-9 0q1-8 6-5l1 7h-7zm2 4h5v5h-5zM2-3q-1-8 5-7l2 8H2zm1 3h5v5H3z"/>',
+heartRate:'<path d="M0 9L-8 1C-14-6-5-13 0-6C5-13 14-6 8 1Z"/>',
+battery:'<path d="M4-11L-8 2H-1L-4 11L8-2H1Z"/>',
+nextSun:'<path d="M-10 5h20M-6 9h12M-7 5a7 7 0 0 1 14 0M0-12v7m-3-3 3 3 3-3" stroke="currentColor" stroke-width="2" fill="none"/>'
+};
+const metrics = {"calories": ["C", "Calories", "1760"], "floors": ["F", "Floors climbed", "12"], "distance": ["K", "Distance", "6.2 km"], "stepGoal": ["G", "Step goal", "10000"], "activeMinutes": ["A", "Intensity minutes", "32m"], "recovery": ["R", "Recovery time", "8h"], "stress": ["T", "Stress", "26"], "respiration": ["L", "Respiration", "14"], "humidity": ["I", "Humidity", "62%"], "rainChance": ["P", "Precipitation chance", "20%"], "uvIndex": ["V", "UV index", "3.5"], "feelsLike": ["E", "Feels like", "16°"], "pressure": ["Q", "Weather pressure", "1016"]};
+Object.assign(labels,{weather:'Weather',windSpeed:'Wind speed',windArrow:'Wind direction · line',sunrise:'Sunrise',sunset:'Sunset',digitalTime:'Digital time'});
+const windStyles=['windDirection','windArrow','windCompass'];
+Object.assign(labels,{windDirection:'Wind direction · outline',windCompass:'Wind direction · letters'});
+Object.assign(values,{windSpeed:'5 m/s',sunrise:'06:51',sunset:'18:30'});
+const symbolAtlas=$('#symbols').src;
+Object.assign(icons,{sunrise:icons.nextSun.replace('M0-12v7m-3-3 3 3 3-3','M0-5v-7m-3 3 3-3 3 3'),sunset:icons.nextSun});
+for(const [id,[code,label,value]] of Object.entries(metrics)){
+ labels[id]=label;values[id]=value;
+ const offset='HSBUDMCFKGARTLIPVEQ'.indexOf(code)*24;
+ icons[id]='<svg x="-12" y="-12" width="24" height="24" viewBox="'+offset+' 0 24 24" overflow="hidden"><image href="'+symbolAtlas+'" width="456" height="24"/></svg>';
+}
+let config,active=0,index=0,hold,hide,drag,origin;
+const profile=()=>config.profiles[active];
+const builtins=new Map(['pomeranian','reindeer'].map(id=>[id,$('#'+id).src]));
+for(const id of localArt)builtins.set(id,new URL('resources/artwork/'+id+'.png',document.baseURI).href);
+let art=new Map(builtins);
+const measure=document.createElement('canvas').getContext('2d');
+measure.font='22px Arial,sans-serif';
+const layouts=['classic','plus','outdoor','hybrid','pom','christmas'];
+const isName=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9 +\-]{0,23}$/.test(s);
+const validArt=s=>/^[a-z][a-z0-9_]{0,31}$/.test(s)&&!own(labels,s)&&!builtins.has(s);
+const own=(o,k)=>Object.hasOwn(o,k);
+function check(ok,msg){if(!ok)throw Error(msg)}
+function keys(o,allowed){
+ check(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k)),'Unexpected configuration fields');
+}
+function validate(raw){
+ const c=Array.isArray(raw)?{profiles:raw}:raw;
+ keys(c,['profiles','favorites','revision','artwork','centerHold','updateUrl','styles','defaultStyle']);
+ delete c.updateUrl;
+ check(Array.isArray(c.profiles)&&c.profiles.length&&c.profiles.length<=32,'Expected 1–32 profiles');
+ if(!own(c,'revision'))c.revision=1;
+ check(Number.isInteger(c.revision)&&c.revision>=1&&c.revision<=2147483647,'Invalid revision');
+ if(!own(c,'centerHold'))c.centerHold='picker';
+ check(['next','picker','disabled'].includes(c.centerHold),'Invalid shortcut');
+ const images=c.artwork??{};
+ check(!own(c,'artwork')||(c.artwork&&typeof images==='object'&&!Array.isArray(images)),'Invalid artwork');
+ for(const [key,uri] of Object.entries(images)){
+   check(validArt(key)&&typeof uri==='string'&&uri.length<=1500000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(uri),'Invalid PNG '+key);
+ }
+ if(!own(c,'styles'))c.styles=structuredClone(fallbackStyles);
+ check(Array.isArray(c.styles)&&c.styles.length>0&&c.styles.length<=6,'Expected 1–6 watch styles');
+ const styleNames=new Set();
+ for(const s of c.styles){
+   keys(s,['name','background','image','markers','hands',...optionalColors]);
+   check(isName(s.name)&&!styleNames.has(s.name),'Invalid or duplicate watch style');
+   styleNames.add(s.name);
+   for(const k of ['background',...optionalColors]){
+     if(k==='background'||own(s,k))check(typeof s[k]==='string'&&/^#[a-f0-9]{6}$/i.test(s[k]),'Invalid '+k);
+   }
+   check(!own(s,'markers')||['baton','slim','dots'].includes(s.markers),'Invalid markers');
+   check(!own(s,'hands')||['skeleton','solid','needle'].includes(s.hands),'Invalid hands');
+   check(!own(s,'image')||(typeof s.image==='string'&&(builtins.has(s.image)||own(images,s.image))),'Unknown style image');
+ }
+ if(!own(c,'defaultStyle'))c.defaultStyle=c.styles[0].name;
+ check(styleNames.has(c.defaultStyle),'Unknown default style');
+ const names=new Set();
+ const validField=k=>typeof k==='string'&&(own(labels,k)||builtins.has(k)||own(images,k));
+ for(const p of c.profiles){
+   keys(p,['name','layout','wind','minutes','adaptiveHands','background','slots','elements','style']);
+   check(!own(p,'style')||styleNames.has(p.style),'Unknown profile style');
+   check(isName(p.name)&&!names.has(p.name),'Invalid or duplicate profile name');
+   names.add(p.name);
+   check(layouts.includes(p.layout)&&(!own(p,'wind')||['km/h','kt','m/s','mph'].includes(p.wind)),'Invalid style or wind unit');
+   for(const k of ['minutes','adaptiveHands'])check(!own(p,k)||typeof p[k]==='boolean','Invalid '+k);
+   if(own(p,'background')){
+     const bg=p.background;keys(bg,['color','image']);
+     check(!own(bg,'color')||(typeof bg.color==='string'&&/^#[a-f0-9]{6}$/i.test(bg.color)),'Invalid color');
+     check(!own(bg,'image')||(typeof bg.image==='string'&&(builtins.has(bg.image)||own(images,bg.image))),'Unknown background image');
+   }
+   if(own(p,'slots')){
+     keys(p.slots,Object.keys(slots));check(Object.values(p.slots).every(validField),'Unknown field');
+   }
+   if(own(p,'elements')){
+     check(Array.isArray(p.elements),'Invalid elements');
+     for(const e of p.elements){
+       keys(e,['element','at','radius','size']);
+       check(validField(e.element)&&(!own(e,'size')||[1,2,3].includes(e.size)),'Invalid field or size');
+       check(typeof e.at==='string'&&(own(slots,e.at)?!own(e,'radius'):
+         /^(1[012]|[1-9])h[0-5][0-9]$/.test(e.at)&&(!own(e,'radius')||typeof e.radius==='number'&&e.radius>=0&&e.radius<=1)),'Invalid field position');
+     }
+   }
+   check(entries(p).length<=20,'Maximum 20 fields per profile');
+ }
+ if(!own(c,'favorites'))c.favorites=[...names].slice(0,6);
+ const f=c.favorites;
+ check(Array.isArray(f)&&f.length>0&&f.length<=6&&new Set(f).size===f.length&&f.every(n=>names.has(n)),'Invalid favorites');
+ return c;
+}
+function entries(p){
+ return [...Object.entries(p.slots||{}).map(([at,element])=>({element,at})),...p.elements||[]];
+}
+function polar(e){
+ if(own(slots,e.at)){
+   const [x,y]=slots[e.at];
+   return [e.element,(Math.atan2(x,-y)*360/Math.PI+720)%720,Math.hypot(x,y)*100,e.size??(art.has(e.element)?-1:1)];
+ }
+ const [h,m]=e.at.split('h').map(Number);
+ return [e.element,h%12*60+m,(e.radius??.5)*100,e.size??1];
+}
+function list(){return entries(profile()).map(polar)}
+const field=()=>list()[index];
+const clock=t=>(Math.floor(t/60)||12)+'h'+String(t%60).padStart(2,'0');
+function coords(e){
+ if(own(slots,e.at))return slots[e.at];
+ const [,t,d]=polar(e),rad=t*Math.PI/360;
+ return [Math.sin(rad),-Math.cos(rad)].map(v=>Math.round(v*d*1000)/100000);
+}
+function options(){
+ const selected=$('#add').value;
+ $('#add').replaceChildren(...Object.entries(labels).map(([id,name])=>new Option(name,id)),...[...art.keys()].filter(k=>!own(labels,k)).map(k=>new Option(k,k)));
+ if(selected&&[...$('#add').options].some(o=>o.value===selected))$('#add').value=selected;
+ $('#bg').replaceChildren(new Option('Use style',''),...[...art.keys()].map(id=>new Option(own(labels,id)?labels[id]:id,id)));
+}
+const draftKey='meridian:'+location.pathname;
+let previous=[],latest=seed.revision??1;
+const snapshot=()=>JSON.stringify([config,active,index]);
+function checkpoint(){
+ const s=snapshot();
+ if(previous.at(-1)!==s)previous.push(s);
+ while(previous.length>1&&(previous.length>24||previous.reduce((a,b)=>a+b.length,0)>5000000))previous.shift();
+}
+function message(text){
+ const m=$('#message');m.textContent=text;m.hidden=!text;
+}
+function saveDraft(){
+ try{
+   localStorage.setItem(draftKey,JSON.stringify({config,active,base:seed.revision??1}));
+   $('#status').textContent='Draft saved locally';
+ }catch{$('#status').textContent='Draft in memory · export to keep'}
+}
+function change(){
+ config.revision=Math.max(config.revision,Math.min(2147483647,latest+1));
+ saveDraft();refresh();
+}
+function mutate(fn){checkpoint();fn();change()}
+function updateBudget(){
+ const data={version:2,revision:config.revision,order:config.profiles.map(p=>p.name),
+  favorites:config.favorites.map(n=>config.profiles.findIndex(p=>p.name===n)),
+  centerHold:config.centerHold,settings:config.profiles.map(p=>[p.layout,p.wind||'m/s',p.minutes??true]),profiles:Object.create(null)};
+ const used=new Set(config.styles.map(s=>s.image));
+ data.styles=config.styles.map(s=>[s.name,...['background',...optionalColors].map(k=>s[k]?parseInt(s[k].slice(1),16):null),
+  s.markers||'baton',s.hands||'skeleton',s.image||null]);
+ data.defaultStyle=config.styles.indexOf(watchStyle());
+ data.stylePins=config.profiles.map(p=>config.styles.findIndex(s=>s.name===p.style));
+ for(const p of config.profiles){
+   const fields=entries(p).map(e=>{
+     used.add(e.element);return [e.element,...coords(e),e.size??(art.has(e.element)&&own(slots,e.at)?-1:1)];
+   });
+   const bg=p.background||{};used.add(bg.image);
+   data.profiles[p.name]=[fields,[bg.color?parseInt(bg.color.slice(1),16):null,bg.image??null,p.adaptiveHands??false]];
+ }
+ const unused=Object.keys(config.artwork||{}).filter(k=>!used.has(k));
+ $('#purge').hidden=!unused.length;
+ $('#purge').onclick=()=>mutate(()=>{for(const key of unused)delete config.artwork[key]});
+ const count=Object.keys(config.artwork||{}).length-unused.length;
+ const bytes=JSON.stringify(data).length+1+count*1760;
+ $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>6000||count>2);
+ $('#usage').textContent=(count?'Up to ~':'')+bytes+' / 6000 bytes'+(count>2?' · Too many images':bytes>6000?' · Check size before publishing':'');
+}
+function removeAt(){
+ const p=profile(),keys=Object.keys(p.slots||{});
+ if(index<keys.length)delete p.slots[keys[index]];
+ else p.elements.splice(index-keys.length,1);
+}
+function moveField(t,r,size){
+ const p=profile(),e=entries(p)[index];
+ if(!e)return;
+ const item={element:e.element,at:clock(Math.round(t)%720),radius:Math.round(r)/100,size:size===-1?3:size};
+ const slotsCount=Object.keys(p.slots||{}).length;
+ if(index<slotsCount){
+   removeAt();(p.elements??=[]).unshift(item);index=slotsCount-1;
+ }else p.elements[index-slotsCount]=item;
+}
+function geometry([id,t,r,n=1]){
+ const a=t*Math.PI/360;
+ const d=art.has(id)?(n<0?Math.max(document.getElementById(id)?.naturalWidth||118,document.getElementById(id)?.naturalHeight||118):n*39.52):0;
+ const x=Math.sin(a)*r*2.08,y=-Math.cos(a)*r*2.08;
+ if(id==='weather')return {x,y,w:44,h:44};
+ if(id==='windCompass')return {x,y,w:42,h:30};
+ if(windStyles.includes(id))return {x,y,w:30,h:30};
+ if(id==='digitalTime')return {x,y,w:96,h:154};
+ return {x,y,w:d||(n===3?112:n===2?95:102),h:d||(n===3?112:n===2?76:34)};
+}
+function draw(){
+ const [id,t,r,n=1]=field()||[null,0,0,1], guides=$('#guides').checked;
+ $('#clock').value=t;$('#radius').value=r;$('#angle').textContent=clock(Math.round(t)%720);$('#distance').textContent=Math.round(r)+'%';
+ [...$('#sizes').children].forEach((b,j)=>b.setAttribute('aria-pressed',j+1===(n<0?3:n)));
+ $('#windStyleRow').hidden=!windStyles.includes(id);
+ if(windStyles.includes(id))$('#windStyle').value=id;
+ document.querySelectorAll('#sizes button').forEach(b=>b.disabled=!id||windStyles.includes(id)||['weather','digitalTime'].includes(id));
+ for(const sel of ['#clock','#radius','#remove','#element','#cross'])$(sel).disabled=!id;
+ $('#insert').disabled=list().length>=20;
+ const p=profile(),look=watchStyle(p.style),color=p.background?.color||look.background,image=p.background?.image||look.image,adaptive=p.adaptiveHands;
+ values.windSpeed=({'km/h':18,'mph':11,'kt':10,'m/s':5})[p.wind||'m/s']+' '+(p.wind||'m/s');
+ const light=isLight(color),ink=light?'#182b31':'#e2e2e6',muted=light?'#45545a':'#c6ced5';
+ const handInk=look.handColor||ink,second=look.secondsColor||(light?'#ad4123':'#f79450');
+ const time=+$('#time').value;
+ $('#reading').textContent=clock(time).replace('h',':');
+ const boxes=list().map(geometry);
+ let svg='<circle r="211" fill="#22252a" stroke="#65666c"/><circle r="208" fill="'+color+'"/>';
+ if(image)svg+='<defs><clipPath id="crop"><circle r="208"/></clipPath></defs><image x="-208" y="-208" width="416" height="416" preserveAspectRatio="xMidYMid slice" clip-path="url(#crop)" href="'+art.get(image)+'"/>';
+ const plain=['classic','plus','christmas'].includes(p.layout);
+ if(!plain)svg+='<path d="M0 -162V162M-162 0H'+(p.layout==='pom'?0:162)+'" stroke="'+(light?'#b4a893':'#44444a')+'"/>';
+ for(let k=0;k<60;k++){
+   if(k%5&&p.minutes===false)continue;
+   const tick=look.markerColor||(p.layout==='christmas'&&k%15?(k%10?'#55bf94':'#eb5152'):p.layout==='pom'&&!light?'#fff':ink);
+   const slim=look.markers==='slim',cardinal=k%15===0;
+   svg+='<g transform="rotate('+k*6+')" stroke-linecap="round">';
+   if(k%5)svg+='<path d="M0 -199V-195" stroke="'+(light?'#948979':'#55555c')+'" stroke-width="2"/>';
+   else if(look.markers==='dots')svg+='<circle cy="-187" r="'+(cardinal?7:4)+'" fill="'+tick+'"/>';
+   else{
+     svg+='<path d="'+(plain?'M0 -193V-168':'M0 -200V-175')+'" stroke="'+tick+'" stroke-width="'+(slim?(cardinal?5:3):10)+'"/>';
+     if(plain&&!slim&&cardinal)svg+='<path d="M0 -203V-204" stroke="'+tick+'" stroke-width="4"/>';
+   }
+   svg+='</g>';
+ }
+ if(guides&&id)svg+='<g stroke="#ec9a52" opacity=".58" fill="none" stroke-dasharray="3 5"><circle r="'+r*2.08+'"/><path d="M0 0V-198" transform="rotate('+t/2+')"/></g>';
+ const warnings=new Set();
+ const base=svg;svg='';
+
+ list().forEach(([key,position,dist,size=1],j)=>{
+   const {x,y,w,h}=boxes[j],selected=j===index && guides;
+   if(Math.hypot(Math.abs(x)+w/2,Math.abs(y)+h/2)>174)warnings.add('Near the hour markers');
+   if(Math.abs(x)<w/2+12 && Math.abs(y)<h/2+12)warnings.add('Touches the center');
+   if(boxes.slice(0,j).some(b=>Math.abs(x-b.x)<(w+b.w)/2 && Math.abs(y-b.y)<(h+b.h)/2))warnings.add('Fields overlap');
+   svg+='<g transform="translate('+x+' '+y+')" text-anchor="middle" fill="'+ink+'" font-family="Arial,sans-serif">';
+   if(selected)svg+='<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="10" stroke="#f4ab62" fill="#fda862" fill-opacity=".08"/>';
+   if(art.has(key)){
+     svg+='<image x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" href="'+art.get(key)+'"/></g>';
+     return;
+   }
+   if(key==='digitalTime'){
+     const parts=$('#reading').textContent.padStart(5,'0').split(':');
+     svg+='<text font-size="78" y="-17">'+parts[0]+'</text><text font-size="78" y="71">'+parts[1]+'</text></g>';return;
+   }
+   if(key==='windCompass'){
+     svg+='<text y="7" font-size="22" fill="'+muted+'">NW</text></g>';return;
+   }
+   if(key==='windDirection'||key==='windArrow'){
+     const path=key==='windArrow'?'M-8 -5L0 -13L8 -5M0 -13V11':'M0 -13L8 11L0 6L-8 11Z';
+     svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>';return;
+   }
+   if(key==='weather'){
+     svg+='<svg x="-22" y="-22" width="44" height="44" viewBox="44 0 44 44" overflow="hidden"><image href="'+$('#sky').src+'" width="396" height="44" style="filter:brightness('+(light?.34:.78)+')"/></svg></g>';return;
+   }
+   if(size===3)svg+='<circle r="56" fill="none" stroke="'+muted+'"/>';
+   const icon=icons[key],gap=4,iconWidth=key==='battery'?16:20;
+   const width=measure.measureText(values[key]).width;
+   const tone=key==='notifications'?'#f79450':muted;
+   if(icon)svg+='<g style="filter:brightness('+(Object.hasOwn(metrics,key)?(light?.34:.78):1)+')" fill="'+tone+'" color="'+tone+'" transform="translate('+(size===1?-(width+gap)/2:0)+' '+(size===1?0:-19)+')">'+icon+'</g>';
+   svg+='<text x="'+(size===1&&icon?(iconWidth+gap)/2:0)+'" y="'+(!icon||size===1?(size===1?7:10):24)+'" font-size="'+(size===1?22:28)+'">'+values[key]+'</text></g>';
+ });
+ let hands='';
+ const needle=look.hands==='needle';
+ for(const [angle,length,width] of [[time/2,108,needle?6:11],[(time%60)*6,158,needle?4:9]]){
+   const dx=Math.sin(angle*Math.PI/180),dy=-Math.cos(angle*Math.PI/180);
+   const fade=adaptive&&boxes.some(b=>{
+     const along=Math.min(length,dx*b.x+dy*b.y);
+     return along>=0 && Math.abs(b.x-dx*along)<=b.w/2+4 && Math.abs(b.y-dy*along)<=b.h/2+4;
+   });
+   hands+='<g opacity="'+(fade?.46:1)+'" transform="rotate('+angle+')" stroke-linecap="round"><path d="M0 22V-'+length+'" stroke="'+color+'" stroke-width="'+(width+4)+'"/><path d="M0 22V-'+length+'" stroke="'+handInk+'" stroke-width="'+width+'"/>';
+   if(!look.hands||look.hands==='skeleton')hands+='<path d="M0-21V-'+(length-8)+'" stroke="'+color+'" stroke-width="'+(width-5)+'"/>';
+   hands+='</g>';
+ }
+ const sweep=plain?'':'<path d="M0 29V-177" transform="rotate(204)" stroke="'+second+'" stroke-width="2"/>';
+ dial.innerHTML=base+(adaptive?hands+svg:svg+hands)+'<circle r="8" fill="'+handInk+'"/>'+sweep+'<circle r="'+(plain?3:6)+'" fill="'+(plain?color:second)+'"/>';
+ $('#note').className=warnings.size?'warn':'';
+ $('#note').textContent=warnings.size?[...warnings].join(' · '):'Clear of other fields and hour markers at sample sizes.';
+}
+function focusProfile(i){
+ active=i;index=0;message('');refresh();
+}
+function renderRoster(){
+ const ps=config.profiles,f=config.favorites;
+ const scroll=$('#roster').scrollLeft;
+ $('#roster').replaceChildren(...ps.map((p,i)=>{
+   const row=document.createElement('div'),select=document.createElement('button'),star=document.createElement('button');
+   row.className='item'+(active===i?' chosen':'');select.textContent=p.name;
+   select.setAttribute('aria-current',String(active===i));select.onclick=()=>focusProfile(i);
+   const pin=f.indexOf(p.name);
+   star.className='star'+(pin>=0?' pinned':'');star.textContent=pin>=0?'★':'☆';
+   star.title=pin>=0?'Remove from picker':'Add to picker';
+   star.setAttribute('aria-label',star.title+' · '+p.name);
+   star.onclick=()=>{
+     if(pin<0&&f.length===6)return message('Unstar a favorite first. The quick picker holds six.');
+     if(pin>=0&&f.length===1)return message('Keep at least one favorite.');
+     message('');mutate(()=>pin>=0?f.splice(pin,1):f.push(p.name));
+   };
+   row.append(select,star);return row;
+ }));
+ const nav=$('#roster'),selected=nav.querySelector('.chosen');
+ nav.scrollLeft=scroll;
+ if(selected&&nav.scrollWidth>nav.clientWidth){
+   const b=nav.getBoundingClientRect(),c=selected.getBoundingClientRect();
+   if(c.left<b.left||c.right>b.right)nav.scrollLeft+=c.left-b.left;
+ }
+ $('#favoriteCount').textContent=f.length+' of 6 favorites · Star to pin';
+ $('#new').disabled=$('#copy').disabled=ps.length>=32;
+ $('#delete').disabled=ps.length===1;
+ $('#up').disabled=!active;$('#down').disabled=active===ps.length-1;
+}
+const optionalColors=['markerColor','handColor','secondsColor'];
+const watchStyle=(name=config.defaultStyle)=>config.styles.find(s=>s.name===name);
+function isLight(color){
+ const rgb=parseInt(color.slice(1),16);
+ return ((rgb>>16)*299+((rgb>>8)&255)*587+(rgb&255)*114)>=145000;
+}
+function showStyles(p){
+ const current=watchStyle(),light=isLight(current.background);
+ $('#editing').textContent=current.name;
+ const following=config.profiles.filter(item=>!item.style).length;
+ $('#scope').textContent=following+' of '+config.profiles.length+' profiles follow';
+ $('#swatches').replaceChildren(...config.styles.map(s=>{
+   const b=document.createElement('button'),ink=isLight(s.background)?'#182b31':'#e2e2e6';
+   b.setAttribute('aria-pressed',s===current);
+   b.title='Set watch style to '+s.name;
+   b.innerHTML='<svg viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="'+s.background+'" stroke="'+(s.markerColor||ink)+'"/><path d="M-7 -4L0 0L8 -8" fill="none" stroke="'+(s.handColor||ink)+'" stroke-width="2.5"/><path d="M0 0L-3 11" stroke="'+(s.secondsColor||'#ef9347')+'"/></svg>';
+   b.append(s.name);b.onclick=()=>{if(s!==current)mutate(()=>config.defaultStyle=s.name)};
+   return b;
+ }));
+ $('#profileStyle').replaceChildren(new Option('Follow watch · '+current.name,''),...config.styles.map(s=>new Option(s.name,s.name)));
+ $('#profileStyle').value=p.style||'';
+ $('#paper').value=current.background;
+ $('#styleImage').replaceChildren(new Option('Solid',''),...[...art.keys()].map(id=>new Option(id,id)));
+ $('#styleImage').value=current.image||'';
+ $('#markers').value=current.markers||'baton';
+ $('#hands').value=current.hands||'skeleton';
+ for(const key of optionalColors){
+   $('#'+key).value=current[key]||(key==='secondsColor'?(light?'#ad4123':'#f79450'):(light?'#182b31':'#e2e2e6'));
+   $('#'+key+'Auto').setAttribute('aria-pressed',!current[key]);
+ }
+ $('#copyStyle').disabled=config.styles.length>=6;
+ $('#deleteStyle').disabled=config.styles.length===1;
+}
+$('#profileStyle').onchange=e=>mutate(()=>{
+ if(e.target.value)profile().style=e.target.value;
+ else delete profile().style;
+});
+for(const key of ['markers','hands',...optionalColors]){
+ $('#'+key).onchange=e=>mutate(()=>watchStyle()[key]=e.target.value);
+}
+for(const key of optionalColors)$('#'+key+'Auto').onclick=()=>mutate(()=>delete watchStyle()[key]);
+$('#paper').onchange=e=>mutate(()=>watchStyle().background=e.target.value);
+$('#styleImage').onchange=e=>mutate(()=>{
+ if(e.target.value)watchStyle().image=e.target.value;
+ else delete watchStyle().image;
+});
+$('#renameStyle').onclick=()=>ask('Rename watch style','Pinned profiles will follow the new name.',config.defaultStyle,name=>mutate(()=>{
+ for(const p of config.profiles)if(p.style===config.defaultStyle)p.style=name;
+ watchStyle().name=name;config.defaultStyle=name;
+}),config.styles);
+$('#copyStyle').onclick=()=>ask('Duplicate watch style','Choose a name for the new default style.','',name=>mutate(()=>{
+ config.styles.push({...watchStyle(),name});config.defaultStyle=name;
+}),config.styles);
+$('#deleteStyle').onclick=()=>ask('Delete '+config.defaultStyle+'?','Profiles pinned to this style will follow the watch.',null,()=>mutate(()=>{
+ for(const p of config.profiles)if(p.style===config.defaultStyle)delete p.style;
+ config.styles.splice(config.styles.indexOf(watchStyle()),1);config.defaultStyle=config.styles[0].name;
+}));
+function refresh(){
+ const p=profile(),bg=p.background||{};
+ art=new Map([...builtins,...Object.entries(config.artwork||{})]);
+ options();renderRoster();showStyles(p);
+ $('#name').textContent=p.name+(p.style?' · pinned to '+p.style:'');
+ $('#color').value=bg.color||watchStyle(p.style).background;$('#bg').value=bg.image||'';
+ $('#inherit').setAttribute('aria-pressed',!bg.color);
+ $('#fade').checked=!!p.adaptiveHands;$('#minutes').checked=p.minutes!==false;
+ $('#layout').value=p.layout;$('#wind').value=p.wind||'m/s';
+ $('#action').value=config.centerHold;$('#revision').value=config.revision;
+ $('#undo').disabled=!previous.length;
+ $('#element').replaceChildren(...list().map(([key],j)=>new Option(own(labels,key)?labels[key]:key,j,false,index===j)));
+ updateBudget();draw();
+}
+function ask(title,hint,value,callback,items=config.profiles){
+ const form=$('#form'),entry=$('#entry'),dialog=$('#modal');
+ $('#title').textContent=title;$('#hint').textContent=hint;$('#error').textContent='';
+ entry.hidden=value===null;entry.value=value||'';
+ $('#cancel').onclick=()=>dialog.close();
+ form.onsubmit=e=>{
+   e.preventDefault();const n=entry.value.trim();
+   if(value!==null&&(!isName(n)||items.some(p=>p.name===n))){
+     $('#error').textContent='Use a unique name starting with a letter or digit. Spaces, + and - are allowed.';return;
+   }
+   dialog.close();callback(n);
+ };
+ dialog.showModal();if(value!==null)entry.select();
+}
+for(const [id,title] of [['new','New profile'],['copy','Duplicate profile'],['rename','Rename profile']]){
+ $('#'+id).onclick=()=>ask(title,'Up to 24 characters',id==='rename'?profile().name:'',n=>mutate(()=>{
+   if(id==='rename'){
+     config.favorites=config.favorites.map(name=>name===profile().name?n:name);profile().name=n;
+   }else{
+     const p=id==='new'?{layout:'classic',slots:{bottom:'date'}}:structuredClone(profile());
+     p.name=n;active=config.profiles.push(p)-1;index=0;
+   }
+ }));
+}
+$('#delete').onclick=()=>ask('Delete '+profile().name+'?','This only changes the local draft.',null,()=>mutate(()=>{
+ config.favorites=config.favorites.filter(n=>n!==profile().name);
+ config.profiles.splice(active,1);active=Math.min(active,config.profiles.length-1);index=0;
+ if(!config.favorites.length)config.favorites.push(profile().name);
+}));
+for(const [id,delta] of [['up',-1],['down',1]])$('#'+id).onclick=()=>mutate(()=>{
+ const p=config.profiles.splice(active,1)[0];active+=delta;config.profiles.splice(active,0,p);
+});
+$('#undo').onclick=()=>{
+ if(!previous.length)return;
+ [config,active,index]=JSON.parse(previous.pop());message('');saveDraft();refresh();
+};
+$('#reset').onclick=()=>ask('Reset all profiles?','Restore the configuration this page was built with.',null,()=>{
+ checkpoint();config=validate(structuredClone(seed));active=index=0;
+ try{localStorage.removeItem(draftKey)}catch{}
+ $('#status').textContent='Loaded v'+config.revision;message('');refresh();
+});
+$('#insert').onclick=()=>mutate(()=>{
+ const element=$('#add').value;
+ (profile().elements??=[]).push({element,at:'1h30',radius:.54,size:art.has(element)?2:1});
+ index=list().length-1;
+});
+$('#remove').onclick=()=>mutate(()=>{removeAt();index=0});
+$('#color').oninput=e=>mutate(()=>{(profile().background??={}).color=e.target.value});
+$('#inherit').onclick=()=>mutate(()=>{if(profile().background)delete profile().background.color});
+$('#bg').onchange=e=>mutate(()=>{
+ if(e.target.value)(profile().background??={}).image=e.target.value;
+ else if(profile().background)delete profile().background.image;
+});
+for(const k of ['layout','wind','minutes','adaptiveHands']){
+ $(k==='adaptiveHands'?'#fade':'#'+k).onchange=e=>mutate(()=>profile()[k]=e.target.type==='checkbox'?e.target.checked:e.target.value);
+}
+$('#action').onchange=e=>mutate(()=>config.centerHold=e.target.value);
+$('#revision').onchange=e=>{
+ const value=+e.target.value;
+ if(!Number.isInteger(value)||value<1||value>2147483647){e.target.value=config.revision;return}
+ checkpoint();config.revision=value;saveDraft();refresh();
+};
+$('#time').oninput=draw;
+$('#cross').onclick=()=>{$('#time').value=540+Math.round(field()[1]/12)%60;draw()};
+async function checkImage(uri){
+ const img=new Image();img.src=uri;await img.decode();
+ check(Math.max(img.width,img.height)<=1024,'Image must fit within 1024 × 1024');
+}
+$('#file').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ const key=file.name.replace(/\.png$/i,'');
+ if(file.type!=='image/png'||!validArt(key)||art.has(key)||file.size>1100000){
+   $('#fileNote').textContent='Use a new lowercase PNG filename, e.g. snow.png, under 1 MB.';return;
+ }
+ const reader=new FileReader();reader.onload=async()=>{
+   try{
+     await checkImage(reader.result);
+     mutate(()=>{(config.artwork??={})[key]=reader.result});
+     $('#add').value=key;$('#fileNote').textContent='Select Add field or choose '+key+' as the background.';
+   }catch(err){$('#fileNote').textContent=err.message}
+ };reader.readAsDataURL(file);
+};
+$('#load').onclick=()=>$('#import').click();
+$('#import').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+   check(file.size<=8000000,'Maximum file size is 8 MB');
+   const c=validate(JSON.parse(await file.text()));
+   for(const uri of Object.values(c.artwork||{}))await checkImage(uri);
+   ask('Import '+c.profiles.length+' profiles?','Replace the current draft. The local watch endpoint stays private.',null,()=>{
+     checkpoint();config=c;active=index=0;message('');change();
+   });
+ }catch(err){message('Import failed. '+err.message)}
+};
+$('#save').onclick=()=>{
+ if(config.revision<=latest&&JSON.stringify(config)!==lastExport){
+   config.revision=Math.min(2147483647,latest+1);saveDraft();refresh();
+ }
+ lastExport=JSON.stringify(config);
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'}));
+ a.download='profiles.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ latest=Math.max(latest,config.revision);
+ message('Exported v'+config.revision+'. Replace profiles.json in the designer repository to publish it.');
+};
+$('#element').onchange=e=>{index=+e.target.value;draw()};
+$('#windStyle').onchange=e=>mutate(()=>{
+ const p=profile(),keys=Object.keys(p.slots||{});
+ if(index<keys.length)p.slots[keys[index]]=e.target.value;
+ else p.elements[index-keys.length].element=e.target.value;
+});
+for(const k of ['clock','radius']){
+ $('#'+k).oninput=e=>{
+   const [,t,r,n]=field();
+   mutate(()=>moveField(k==='clock'?+e.target.value:t,k==='radius'?+e.target.value:r,n));
+ };
+}
+[...$('#sizes').children].forEach((b,j)=>b.onclick=()=>mutate(()=>{
+ const [,t,r]=field();moveField(t,r,j+1);
+}));
+$('#guides').onchange=draw;
+function closePicker(){clearTimeout(hide);clearTimeout(hold);menu.hidden=true}
+function openPicker(styles=false){
+ $('#chooser b').textContent=styles?'Watch style · hold to select':'Hold to select';
+ $('#choices').replaceChildren();
+ for(const name of styles?config.styles.map(s=>s.name):config.favorites){
+  const b=document.createElement('button');b.textContent=name;b.dataset.active=name===(styles?config.defaultStyle:profile().name);
+  function select(){closePicker();if(styles)return mutate(()=>config.defaultStyle=name);focusProfile(config.profiles.findIndex(p=>p.name===name))}
+  b.onpointerdown=()=>{clearTimeout(hold);hold=setTimeout(select,520)};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(hold);
+  b.onclick=e=>{if(e.detail===0)select()};
+  $('#choices').append(b);
+ }
+ menu.hidden=false;clearTimeout(hide);hide=setTimeout(closePicker,12000);
+}
+$('#open').onclick=()=>openPicker();$('#close').onclick=closePicker;
+document.onkeydown=e=>{if(e.key==='Escape')closePicker()};
+function point(e){
+ const b=dial.getBoundingClientRect();return [(e.clientX-b.left)*432/b.width-216,(e.clientY-b.top)*432/b.height-216];
+}
+dial.oncontextmenu=menu.oncontextmenu=e=>e.preventDefault();
+dial.onpointerdown=e=>{
+ const [x,y]=origin=point(e);dial.setPointerCapture(e.pointerId);
+ if(y< -150&&Math.abs(x)<50&&config.centerHold!=='disabled'){hold=setTimeout(()=>openPicker(true),520);return}
+ if(Math.hypot(x,y)<44){hold=setTimeout(()=>{
+   const action=$('#action').value;
+   if(action==='picker')openPicker();
+   if(action==='next'){focusProfile((active+1)%config.profiles.length)}
+ },520);return}
+ const j=list().map(geometry).findIndex(b=>Math.abs(x-b.x)<b.w/2+5&&Math.abs(y-b.y)<b.h/2+5);
+ if(j>=0){drag=index=j;draw();$('#element').value=j}
+};
+dial.onpointermove=e=>{
+ if(!origin)return;
+ const [x,y]=point(e);
+ if(Math.hypot(x-origin[0],y-origin[1])<4)return;
+ clearTimeout(hold);
+ if(drag==null)return;
+ if(drag!==true)checkpoint();
+ moveField((Math.round(Math.atan2(x,-y)*360/Math.PI)+720)%720,Math.min(100,Math.hypot(x,y)/2.08),field()[3]);
+ drag=true;draw();
+};
+dial.onpointerup=dial.onpointercancel=()=>{if(drag===true)change();origin=null;drag=null;clearTimeout(hold)};
+
+config=validate(structuredClone(seed));
+let lastExport=JSON.stringify(config);
+$('#status').textContent='Loaded v'+config.revision;
+try{
+ const draft=JSON.parse(localStorage.getItem(draftKey));
+ if(draft){
+   const saved=validate(draft.config);
+   const restore=()=>{
+     checkpoint();config=saved;active=Math.max(0,Math.min(draft.active||0,config.profiles.length-1));
+     if(draft.base!==seed.revision)config.revision=Math.max(latest+1,config.revision);
+     lastExport=JSON.stringify(config);latest=Math.max(latest,config.revision);$('#status').textContent='Local draft';refresh();
+   };
+   if(JSON.stringify(saved)===JSON.stringify(config))localStorage.removeItem(draftKey);
+   else if(draft.base===config.revision)restore();
+   else ask('An older local draft exists','The published revision changed. Restore the draft for review or cancel to use the published version.',null,restore);
+ }
+}catch{ $('#status').textContent='Local draft unavailable' }
+refresh();
+</script></html>

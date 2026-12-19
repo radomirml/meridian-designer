@@ -1,0 +1,252 @@
+"""Shared validation and compact update generator for Meridian."""
+import base64
+import io
+import json
+import math
+from urllib.parse import urlsplit
+from types import SimpleNamespace
+from copy import deepcopy
+import re
+from xml.etree import ElementTree as ET
+
+# Shared dial coordinates in fractions of the radius, relative to the hub.
+slots = {
+    'top': (0,-.46), 'bottom': (0,.46), 'bottomArt': (0,.41),
+    'topLeft': (-.135,-.46), 'topRight': (.14,-.46),
+    'left': (-.53,0), 'right': (.465,0),
+    'rightCenter': (.385,0), 'rightArt': (.44,.09),
+}
+for side, sign in [('left',-1), ('right',1)]:
+    for row, x, y in [('Top',.36,-.55), ('Upper',.39,-.33), ('Above',.43,-.13),
+                      ('Below',.43,.15), ('Lower',.43,.36), ('Bottom',.35,.55)]:
+        slots[side+row] = (sign*x,y)
+standard = {'weather','temperature','windDirection','windArrow','windCompass','windSpeed','date','steps',
+            'heartRate','notifications','battery','nextSun','sunrise','sunset',
+            'digitalTime','pomeranian','reindeer'}
+# Glyph in MeridianIcons, designer label and preview value.
+metrics = {
+    'calories': ['C','Calories','1760'], 'floors': ['F','Floors climbed','12'],
+    'distance': ['K','Distance','6.2 km'], 'stepGoal': ['G','Step goal','10000'],
+    'activeMinutes': ['A','Intensity minutes','32m'], 'recovery': ['R','Recovery time','8h'],
+    'stress': ['T','Stress','26'], 'respiration': ['L','Respiration','14'],
+    'humidity': ['I','Humidity','62%'], 'rainChance': ['P','Precipitation chance','20%'],
+    'uvIndex': ['V','UV index','3.5'], 'feelsLike': ['E','Feels like','16°'],
+    'pressure': ['Q','Weather pressure','1016']
+}
+standard.update(metrics)
+
+# Older exports have no style library. Preserve the three original dial colors.
+fallback_styles = [
+    {'name':'Black','background':'#000000'},
+    {'name':'Graphite','background':'#292931'},
+    {'name':'Cream','background':'#EDDFC9'},
+]
+
+def compile_styles(options, assets):
+    library = options.get('styles',fallback_styles)
+    if not isinstance(library,list) or not 1 <= len(library) <= 6:
+        raise SystemExit('Expected 1 to 6 watch styles')
+    rows, names = [], []
+    for item in library:
+        if not isinstance(item,dict) or set(item)-{'name','background','image','markers','hands',
+                                                   'markerColor','handColor','secondsColor'}:
+            raise SystemExit('Invalid watch style')
+        name = item.get('name')
+        markers, hands = item.get('markers','baton'), item.get('hands','skeleton')
+        image = item.get('image')
+        if (not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 +-]{0,23}',name)
+            or name in names or markers not in ('baton','slim','dots')
+            or hands not in ('skeleton','solid','needle')
+            or ('image' in item and (not isinstance(image,str) or image not in assets))):
+            raise SystemExit(f'Invalid or duplicate watch style: {name}')
+        colors = []
+        for field in ('background','markerColor','handColor','secondsColor'):
+            if field not in item and field!='background':
+                colors.append(None)
+                continue
+            value = item.get(field)
+            if not isinstance(value,str) or not re.fullmatch('#[0-9a-fA-F]{6}',value):
+                raise SystemExit(f'{name}: invalid {field}')
+            colors.append(int(value[1:],16))
+        names.append(name)
+        rows.append([name,*colors,markers,hands,image])
+    default = options.get('defaultStyle',names[0])
+    if default not in names:
+        raise SystemExit('Unknown defaultStyle')
+    return rows, names, names.index(default)
+
+def compile_config(config, root):
+    profiles = deepcopy(config)
+    elements = standard.copy()
+    options = profiles if isinstance(profiles, dict) else {'profiles': profiles}
+    profiles = options.get('profiles')
+    hold = options.get('centerHold', 'picker')
+    url = options.get('updateUrl')
+    revision = options.get('revision',1)
+    if type(revision) != int or not 1 <= revision <= 2147483647:
+        raise SystemExit('revision must be a positive 32-bit integer')
+    if set(options)-{'profiles','centerHold','updateUrl','artwork','revision','favorites','styles','defaultStyle'}:
+        raise SystemExit('Unknown configuration option')
+    if url is not None:
+        try:
+            address = urlsplit(url)
+            valid = (isinstance(url, str) and address.scheme == 'https' and address.hostname
+                     and address.username is None and '#' not in url and address.port != 0
+                     and not re.search(r'[\s\\"]', url))
+        except (ValueError, TypeError, AttributeError):
+            valid = False
+        if not valid:
+            raise SystemExit('updateUrl must be an HTTPS URL without credentials or fragment')
+    if hold not in ('picker', 'next', 'disabled'):
+        raise SystemExit('Invalid centerHold')
+    if not isinstance(profiles, list) or not profiles or len(profiles)>32:
+        raise SystemExit('Expected 1 to 32 profiles')
+    assets = {'pomeranian': 'Pomeranian', 'reindeer': 'Reindeer'}
+    images = ET.Element('resources')
+    for png in sorted((root/'resources/artwork').glob('*.png')):
+        if png.stem in elements or not re.fullmatch('[a-z][a-z0-9_]*', png.stem):
+            raise SystemExit(f'Invalid or reserved artwork name: {png.name}')
+        assets[png.stem] = 'Art_' + png.stem
+        ET.SubElement(images, 'bitmap', id=assets[png.stem], filename='artwork/'+png.name)
+    # Source exports carry PNG data URLs. Compile the original PNG locally and
+    # send a small palette bitmap to devices that do not have the new artwork.
+    def inline_image(name, uri):
+        prefix = 'data:image/png;base64,'
+        if (not isinstance(uri,str) or not uri.startswith(prefix) or len(uri)>1500000):
+            raise SystemExit(f'Expected a PNG data URL under 1.5 MB for {name}')
+        try:
+            from PIL import Image
+        except ImportError:
+            raise SystemExit('Install Python Pillow to build embedded PNG artwork')
+        try:
+            data = base64.b64decode(uri[len(prefix):],validate=True)
+            with Image.open(io.BytesIO(data),formats=['PNG']) as source:
+                if max(source.size)>1024:
+                    raise ValueError('maximum dimension is 1024')
+                image = source.convert('RGBA')
+        except (ValueError, OSError, Image.DecompressionBombError) as exc:
+            raise SystemExit(f'Invalid PNG for {name}: {exc}')
+        originals[name] = data
+        image.thumbnail((48,48),Image.Resampling.LANCZOS)
+        # Index zero is transparent. Pack two 4-bit pixels into each byte.
+        indexed = image.convert('RGB').quantize(colors=15)
+        palette = indexed.getpalette()[:45]
+        palette += [0]*(45-len(palette))
+        colors = [int.from_bytes(bytes(palette[i:i+3]),'big') for i in range(0,45,3)]
+        pixels = [v+1 if a>=128 else 0 for v,a in zip(indexed.tobytes(),image.getchannel('A').tobytes())]
+        pixels.append(0)
+        packed = bytes((a<<4)|b for a,b in zip(pixels[::2],pixels[1::2]))
+        return [image.width,image.height,colors,base64.b64encode(packed).decode('ascii')]
+
+    inline = options.get('artwork',{})
+    if not isinstance(inline,dict):
+        raise SystemExit('artwork must map names to PNG data URLs')
+    originals = {}
+    packed = {}
+    for key,uri in inline.items():
+        if key in elements or key in assets or not re.fullmatch('[a-z][a-z0-9_]{0,31}',key):
+            raise SystemExit(f'Invalid or duplicate artwork name: {key}')
+        packed[key] = inline_image(key,uri)
+        assets[key] = 'Art_' + key
+        ET.SubElement(images, 'bitmap', id=assets[key], filename='../build/artwork/'+key+'.png')
+    elements.update(assets)
+
+    def placement(entry):
+        if not isinstance(entry, dict) or set(entry) - {'element','at','radius','size'}:
+            raise ValueError(f'Invalid placement: {entry}')
+        key, at, size = entry.get('element'), entry.get('at'), entry.get('size',1)
+        if not isinstance(key,str) or not isinstance(at,str) or key not in elements or type(size) is not int or size not in (1,2,3):
+            raise ValueError(f'Invalid element or size: {entry}')
+        if at in slots and 'radius' not in entry:
+            x, y = slots[at]
+        else:
+            match = re.fullmatch(r'(1[012]|[1-9])h([0-5][0-9])', str(at))
+            radius = entry.get('radius', .5)
+            if not match or type(radius) not in (int,float) or not 0 <= radius <= 1:
+                raise ValueError(f'Invalid position: {entry}')
+            hour, minute = map(int, match.groups())
+            angle = (hour % 12 + minute/60)*math.pi/6
+            x,y = round(radius*math.sin(angle),5), round(-radius*math.cos(angle),5)
+        return [key,x,y,size]
+
+    library, style_names, default_style = compile_styles(options,assets)
+    pins = []
+    styles = []
+    names = set()
+    fields = []
+    units = []
+    for p in profiles:
+        if (not isinstance(p, dict) or not {'name','layout'} <= set(p) <= {
+                'name','layout','wind','minutes','slots','elements','background','adaptiveHands','style'}
+            or not isinstance(p.get('adaptiveHands', False), bool)
+            or not isinstance(p.get('minutes', True), bool)
+            or not isinstance(p['name'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 +-]{0,23}', p['name'])
+            or p['name'] in names or p['layout'] not in ('classic','plus','outdoor','hybrid','christmas','pom')
+            or p.get('wind', 'm/s') not in ('km/h','kt','mph','m/s')):
+            raise SystemExit(f'Invalid or duplicate profile: {p}')
+        if 'style' in p and p['style'] not in style_names:
+            raise SystemExit(f"{p['name']}: unknown watch style")
+        pins.append(style_names.index(p['style']) if 'style' in p else -1)
+        names.add(p['name'])
+        mapping = p.get('slots', {})
+        bg = p.get('background', {})
+        if not isinstance(bg,dict) or set(bg)-{'color','image'} or (
+                'color' in bg and not re.fullmatch('#[0-9a-fA-F]{6}',str(bg['color']))) or (
+                'image' in bg and (not isinstance(bg['image'],str) or bg['image'] not in assets)):
+            raise SystemExit(f'Invalid background: {bg}')
+        styles.append([int(bg['color'][1:],16) if 'color' in bg else None,
+                       bg.get('image'),p.get('adaptiveHands',False)])
+        if not isinstance(mapping, dict):
+            raise SystemExit(f"{p['name']}: slots must be an object")
+        for slot, element in mapping.items():
+            if slot not in slots or not isinstance(element, str) or element not in elements:
+                raise SystemExit(f"{p['name']}: invalid slot or element {slot} = {element}")
+        entries = p.get('elements', [])
+        if not isinstance(entries,list):
+            raise SystemExit('elements must be an array')
+        try:
+            fields.append([[element, *slots[slot], -1 if element in assets else 1] for slot, element in mapping.items()]
+                          + [placement(entry) for entry in entries])
+        except ValueError as exc:
+            raise SystemExit(str(exc))
+        if len(fields[-1]) > 20:
+            raise SystemExit(f"{p['name']}: at most 20 elements per profile")
+        # A downloaded layout can add wind to any installed profile.
+        units.append(p.get('wind', 'm/s'))
+        p['wind'] = p.get('wind','m/s')
+        p['fields'] = fields[-1]
+
+    order = [p['name'] for p in profiles]
+    favorites = options.get('favorites',order[:6])
+    if (not isinstance(favorites,list) or not 1 <= len(favorites) <= 6 or
+            any(not isinstance(n,str) or n not in names for n in favorites) or len(set(favorites))!=len(favorites)):
+        raise SystemExit('Choose 1 to 6 distinct favorites from the profile names')
+    indices = [order.index(n) for n in favorites]
+    payload = {'version':2, 'revision':revision, 'order':order, 'favorites':indices, 'centerHold':hold,
+               'styles':library,'defaultStyle':default_style,'stylePins':pins,
+               'settings':[[p['layout'],p['wind'],p.get('minutes',True)] for p in profiles],
+               'profiles':{
+        p['name']: [p['fields'], style] for p,style in zip(profiles,styles)
+    }}
+    used = {entry[0] for group in fields for entry in group} | {style[1] for style in styles}
+    used.update(row[7] for row in library)
+    downloads = {key:value for key,value in packed.items() if key in used}
+    if downloads:
+        payload['artwork'] = downloads
+    encoded = json.dumps(payload,separators=(',',':'))+'\n'
+    if len(downloads)>2 or len(encoded)>6000:
+        encoded = None
+    return SimpleNamespace(profiles=profiles,hold=hold,url=url,revision=revision,indices=indices,
+                           library=library,default_style=default_style,pins=pins,
+                           assets=assets,images=images,inline=inline,originals=originals,elements=elements,
+                           units=units,styles=styles,fields=fields,encoded=encoded)
+
+
+def render_designer(template, config, local_art=()):
+    """Keep local endpoints out of designer exports and escape inline script data."""
+    public = dict(config) if isinstance(config,dict) else {'profiles':config}
+    public.pop('updateUrl',None)
+    for name,value in [('seed',public),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
+        data = json.dumps(value,ensure_ascii=False).replace('<',r'\u003c')
+        template = re.sub(r'^const '+name+r' = .*;$',lambda _: 'const '+name+' = '+data+';',template,flags=re.M)
+    return template

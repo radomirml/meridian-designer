@@ -1,0 +1,161 @@
+{
+  "revision": 3,
+  "defaultStyle": "Black",
+  "styles": [
+    {
+      "name": "Black",
+      "background": "#000000",
+      "markers": "baton",
+      "hands": "skeleton",
+      "secondsColor": "#F79450"
+    },
+    {
+      "name": "Navy",
+      "background": "#08172B",
+      "markers": "slim",
+      "markerColor": "#85C5FF",
+      "hands": "needle",
+      "handColor": "#DEF1FF",
+      "secondsColor": "#46D3D7"
+    },
+    {
+      "name": "Orange",
+      "background": "#000000",
+      "markers": "baton",
+      "markerColor": "#F78240",
+      "hands": "skeleton",
+      "handColor": "#FFEADA",
+      "secondsColor": "#FF6D24"
+    },
+    {
+      "name": "Lime",
+      "background": "#000000",
+      "markers": "dots",
+      "markerColor": "#C2DC39",
+      "hands": "solid",
+      "handColor": "#F2F9D7",
+      "secondsColor": "#D2F32F"
+    },
+    {
+      "name": "Saddle",
+      "background": "#190F0B",
+      "markers": "slim",
+      "markerColor": "#D79969",
+      "hands": "skeleton",
+      "handColor": "#F6E3C9",
+      "secondsColor": "#E48D53"
+    },
+    {
+      "name": "Cream",
+      "background": "#EDDFC9",
+      "markers": "baton",
+      "markerColor": "#6F4935",
+      "hands": "skeleton",
+      "handColor": "#39251C",
+      "secondsColor": "#AD4123"
+    }
+  ],
+  "favorites": [
+    "Classic",
+    "Classic+",
+    "Outdoors",
+    "Hybrid",
+    "Christmas",
+    "Outdoors Pom"
+  ],
+  "centerHold": "picker",
+  "profiles": [
+    {
+      "name": "Classic",
+      "layout": "classic",
+      "slots": {
+        "bottom": "date"
+      }
+    },
+    {
+      "name": "Classic+",
+      "adaptiveHands": true,
+      "layout": "plus",
+      "minutes": false,
+      "slots": {
+        "topLeft": "weather",
+        "topRight": "temperature",
+        "left": "notifications",
+        "right": "battery",
+        "bottom": "date"
+      }
+    },
+    {
+      "name": "Outdoors",
+      "layout": "outdoor",
+      "wind": "m/s",
+      "slots": {
+        "leftTop": "weather",
+        "rightTop": "windArrow",
+        "leftUpper": "temperature",
+        "rightUpper": "windSpeed",
+        "leftAbove": "date",
+        "rightAbove": "nextSun",
+        "leftBelow": "heartRate",
+        "rightBelow": "steps",
+        "leftBottom": "notifications",
+        "rightBottom": "battery"
+      }
+    },
+    {
+      "name": "Hybrid",
+      "layout": "hybrid",
+      "slots": {
+        "leftTop": "weather",
+        "leftUpper": "temperature",
+        "leftAbove": "date",
+        "leftBelow": "steps",
+        "leftLower": "heartRate",
+        "leftBottom": "notifications",
+        "rightCenter": "digitalTime",
+        "rightBottom": "battery"
+      }
+    },
+    {
+      "name": "Christmas",
+      "layout": "christmas",
+      "minutes": false,
+      "slots": {
+        "top": "date",
+        "bottomArt": "reindeer"
+      }
+    },
+    {
+      "name": "Outdoors Pom",
+      "layout": "pom",
+      "wind": "m/s",
+      "slots": {
+        "leftTop": "weather",
+        "leftUpper": "temperature",
+        "leftAbove": "date",
+        "leftBelow": "steps",
+        "leftLower": "heartRate",
+        "leftBottom": "notifications",
+        "rightTop": "windArrow",
+        "rightUpper": "windSpeed",
+        "rightArt": "pomeranian",
+        "rightBottom": "battery"
+      }
+    },
+    {
+      "name": "Daily",
+      "layout": "classic",
+      "adaptiveHands": true,
+      "slots": {
+        "top": "date",
+        "leftUpper": "calories",
+        "rightUpper": "activeMinutes",
+        "leftAbove": "steps",
+        "rightAbove": "floors",
+        "leftBelow": "distance",
+        "rightBelow": "stress",
+        "bottom": "battery"
+      }
+    }
+  ]
+}
