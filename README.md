@@ -26,6 +26,26 @@ and reapply your changes. The editor checks the exact file version it loaded.
 After a save, follow **Check deployment** and wait for the Pages workflow to
 succeed. A failed deployment leaves the commit in GitHub and the previous site live.
 
+## Artwork library
+
+Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
+Upload a PNG, then choose **Save to GitHub** to keep it in the public library.
+You can keep more than two uploads in `profiles.json` within the 8 MB file limit.
+Only images referenced by a profile or style are sent in `meridian-update.json`.
+The watch download allows two distinct uploaded images and 6000 bytes total.
+Built-in images are already on the watch.
+
+- **Add field** places a copy in the current layout. You can also choose the
+  image as a dial or style background.
+- **Remove** clears one placement. **Keep in library** clears all placements
+  of an upload and keeps its PNG available for another season.
+- **Delete** removes the upload and all its uses from the draft. Review the
+  listed uses before confirming. **Undo** restores them together.
+
+After editing, save the collection and wait for deployment before updating
+the watch. Deleting a PNG from the current collection leaves earlier Git
+commits intact.
+
 ## Weather and wind
 
 Select a weather or wind field and choose **Combine** to merge two separate

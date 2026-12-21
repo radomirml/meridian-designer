@@ -60,6 +60,22 @@ select{max-width:100%}#bg{max-width:45%}
 details{margin-top:12px;padding:12px 15px}
 summary{font-size:14px;font-weight:600;color:inherit}
 #file{max-width:100%;margin:10px 0}#revision{width:90px}
+#artPanel summary small{margin-left:6px;font-weight:400}
+#artPanel summary+p{margin:8px 0 4px}
+#artUsage{color:var(--amber)}
+#artList{list-style:none;padding:0;margin:0}
+#artList li{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#artList img{width:48px;height:48px;object-fit:contain;background:#101318;border-radius:8px;padding:3px}
+#artList .row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#artList small{display:block}
+#artList button,#purge{padding:6px 9px;font-size:13px}
+#artList .actions{margin-top:8px;gap:6px}
+#artList .removeUse{margin-top:6px;font-size:13px}
+#artList .removeUse button{color:var(--muted);background:none}
+#artList .deleteImage{color:#ffb5a3}
+#purge{margin-top:12px;width:100%}
+#hint{white-space:pre-line;margin:8px 0 14px}
+#hint,#title{overflow-wrap:anywhere}
 #note{min-height:38px}#note.warn,.warn,#error{color:#ffb077}
 #status{font-size:13px;color:var(--muted)}#message{padding:12px;background:#322921;border-radius:10px;margin-bottom:12px}
 #chooser{position:absolute;inset:1.8%;border-radius:50%;background:#090b0f;color:#fafafa;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:4%;font-size:clamp(12px,2vw,16px)}
@@ -160,8 +176,12 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row controls"><label for="color">Dial</label><input id="color" type="color"><button id="inherit">Auto</button><select id="bg" aria-label="Background image"></select></div>
 <div class="row"><label for="action">Center hold</label><select id="action"><option>picker</option><option>next</option><option>disabled</option></select></div>
 </details>
-<details><summary>Artwork</summary><p>Add a PNG, then select it as a field or background. Uploaded PNGs travel with the configuration, including unused images.</p>
-<input id="file" type="file" accept="image/png"><p id="fileNote"></p><button id="purge" hidden>Remove unused artwork</button></details>
+<details id="artPanel" open><summary>Artwork <small id="artCount"></small></summary>
+<p>Saving keeps the full library. Only uploads used by profiles or styles go into the watch update.</p>
+<p id="artUsage"></p>
+<input id="file" type="file" accept="image/png" aria-label="Upload PNG artwork"><p id="fileNote" role="status"></p>
+<ul id="artList" aria-label="Artwork and usage"></ul>
+<button id="purge" hidden>Delete unused uploads…</button></details>
 </section>
 </main>
 <dialog id="publishDialog" aria-labelledby="publishTitle">
@@ -335,26 +355,112 @@ function change(){
  saveDraft();refresh();
 }
 function mutate(fn){checkpoint();fn();change()}
-function updateBudget(){
+// Track explicit references, including inactive profiles and unselected styles.
+function artworkUses(collection){
+ const uses=new Map();
+ function add(key,label,remove){
+   if(!key)return;
+   if(!uses.has(key))uses.set(key,[]);
+   uses.get(key).push({label,remove});
+ }
+ for(const p of collection.profiles){
+   for(const [slot,key] of Object.entries(p.slots||{})){
+     add(key,p.name+' · '+slot,()=>delete p.slots[slot]);
+   }
+   for(const e of p.elements||[]){
+     add(e.element,p.name+' · '+e.at,()=>{p.elements=p.elements.filter(item=>item!==e)});
+   }
+   add(p.background?.image,p.name+' · Profile background',()=>delete p.background.image);
+ }
+ for(const s of collection.styles){
+   add(s.image,s.name+' · Style background',()=>delete s.image);
+ }
+ return uses;
+}
+function removeUploads(collection,keys,keepInLibrary){
+ const uses=artworkUses(collection);
+ for(const key of keys){
+   if(!Object.hasOwn(collection.artwork||{},key))continue;
+   for(const use of uses.get(key)||[])use.remove();
+   if(!keepInLibrary)delete collection.artwork[key];
+ }
+ if(collection.artwork&&!Object.keys(collection.artwork).length)delete collection.artwork;
+}
+function showArtwork(uses,uploads,unused){
+ const gallery=$('#artList'),full=entries(profile()).length>=20;
+ $('#artCount').textContent=art.size+' images';
+ $('#artUsage').textContent=(uploads.length-unused.length)+' / 2 uploads in update · '+unused.length+' library only';
+ $('#fileNote').textContent='';
+ function confirmRemoval(title,hint,action,fn){
+   ask(title,hint,null,()=>mutate(()=>{
+     fn();
+     index=Math.max(0,Math.min(index,list().length-1));
+   }));
+   $('#apply').textContent=action;
+ }
+ gallery.replaceChildren();
+ for(const key of [...uploads,...builtins.keys()]){
+   const refs=uses.get(key)||[],uploaded=own(config.artwork||{},key);
+   const name=own(labels,key)?labels[key]:key+'.png';
+   const item=document.createElement('li');item.dataset.key=key;
+   const header=document.createElement('div');header.className='row';
+   const image=new Image();image.alt='';image.src=art.get(key);
+   const info=document.createElement('div'),detail=document.createElement('small');
+   const origin=uploaded?'In update':localArt.includes(key)?'Local file':'Built-in';
+   detail.textContent=uploaded&&!refs.length?'Library only':origin+' · '+(refs.length?refs.length+(refs.length===1?' use':' uses'):'Unused');
+   info.append(name,detail);header.append(image,info);item.append(header);
+   const actions=document.createElement('div');actions.className='actions';
+   const add=document.createElement('button');add.textContent='Add field';
+   add.setAttribute('aria-label','Add '+name+' to '+profile().name);
+   add.disabled=full;
+   add.onclick=()=>addField(key);
+   actions.append(add);
+   if(uploaded){
+     const locations=refs.map(ref=>'• '+ref.label).join('\n');
+     if(refs.length){
+       const keep=document.createElement('button');keep.textContent='Keep in library';
+       keep.setAttribute('aria-label','Keep '+name+' in library only');
+       keep.onclick=()=>confirmRemoval('Keep '+name+' in the library only?',
+         'Remove the following uses from your draft. The PNG stays available for later and will take no space in the next watch download.\n\n'+locations,
+         'Remove uses',()=>removeUploads(config,[key],true));
+       actions.append(keep);
+     }
+     const del=document.createElement('button');
+     del.className='deleteImage';del.textContent='Delete';del.setAttribute('aria-label','Delete '+name);
+     del.onclick=()=>confirmRemoval('Delete '+name+'?',refs.length?
+       'The image and these uses will be removed from your draft.\n\n'+locations:
+       'This removes the PNG from your draft library.','Delete',()=>removeUploads(config,[key],false));
+     header.append(del);
+   }
+   item.append(actions);
+   for(const ref of refs){
+     const row=document.createElement('div');row.className='row removeUse';
+     const label=document.createElement('div');label.textContent=ref.label;
+     const button=document.createElement('button');button.textContent='Remove';
+     button.setAttribute('aria-label','Remove '+name+' from '+ref.label);
+     button.onclick=()=>confirmRemoval('Remove '+name+'?',ref.label+'\nThe image will stay in Artwork.','Remove',ref.remove);
+     row.append(label,button);item.append(row);
+   }
+   gallery.append(item);
+ }
+ $('#purge').hidden=unused.length<2;
+ $('#purge').onclick=()=>confirmRemoval('Delete unused uploads?',
+   'These images already take no space on the watch. Delete them from your draft library?\n\n'+unused.map(k=>k+'.png').join(', '),
+   'Delete',()=>removeUploads(config,unused,false));
+}
+function updateBudget(count){
  const data={version:2,revision:config.revision,order:config.profiles.map(p=>p.name),
   favorites:config.favorites.map(n=>config.profiles.findIndex(p=>p.name===n)),
   centerHold:config.centerHold,settings:config.profiles.map(p=>[p.layout,p.wind||'m/s',p.minutes??true]),profiles:Object.create(null)};
- const used=new Set(config.styles.map(s=>s.image));
  data.styles=config.styles.map(s=>[s.name,...['background',...optionalColors].map(k=>s[k]?parseInt(s[k].slice(1),16):null),
   s.markers||'baton',s.hands||'skeleton',s.image||null]);
  data.defaultStyle=config.styles.indexOf(watchStyle());
  data.stylePins=config.profiles.map(p=>config.styles.findIndex(s=>s.name===p.style));
  for(const p of config.profiles){
-   const fields=entries(p).map(e=>{
-     used.add(e.element);return [e.element,...coords(e),e.size??(art.has(e.element)&&own(slots,e.at)?-1:1)];
-   });
-   const bg=p.background||{};used.add(bg.image);
+   const fields=entries(p).map(e=>[e.element,...coords(e),e.size??(art.has(e.element)&&own(slots,e.at)?-1:1)]);
+   const bg=p.background||{};
    data.profiles[p.name]=[fields,[bg.color?parseInt(bg.color.slice(1),16):null,bg.image??null,p.adaptiveHands??false]];
  }
- const unused=Object.keys(config.artwork||{}).filter(k=>!used.has(k));
- $('#purge').hidden=!unused.length;
- $('#purge').onclick=()=>mutate(()=>{for(const key of unused)delete config.artwork[key]});
- const count=Object.keys(config.artwork||{}).length-unused.length;
  const bytes=JSON.stringify(data).length+1+count*1760;
  $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>6000||count>2);
  $('#usage').textContent=(count?'Up to ~':'')+bytes+' / 6000 bytes'+(count>2?' · Too many images':bytes>6000?' · Check size before publishing':'');
@@ -620,10 +726,14 @@ function refresh(){
  $('#action').value=config.centerHold;$('#revision').value=config.revision;
  $('#undo').disabled=!previous.length;
  $('#element').replaceChildren(...list().map(([key],j)=>new Option(own(labels,key)?labels[key]:key,j,false,index===j)));
- updateBudget();draw();
+ const uses=artworkUses(config);
+ const uploads=Object.keys(config.artwork||{});
+ const unused=uploads.filter(key=>!uses.has(key));
+ showArtwork(uses,uploads,unused);updateBudget(uploads.length-unused.length);draw();
 }
 function ask(title,hint,value,callback,items=config.profiles){
  const form=$('#form'),entry=$('#entry'),dialog=$('#modal');
+ $('#apply').textContent='Apply';
  $('#title').textContent=title;$('#hint').textContent=hint;$('#error').textContent='';
  entry.hidden=value===null;entry.value=value||'';
  $('#cancel').onclick=()=>dialog.close();
@@ -663,11 +773,11 @@ $('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved config
  try{localStorage.removeItem(draftKey)}catch{}
  $('#status').textContent='Loaded v'+config.revision;message('');refresh();
 });
-$('#insert').onclick=()=>mutate(()=>{
- const element=$('#add').value;
+const addField=element=>mutate(()=>{
  (profile().elements??=[]).push({element,at:'1h30',radius:.54,size:art.has(element)||isPair(element)?2:1});
  index=list().length-1;
 });
+$('#insert').onclick=()=>addField($('#add').value);
 $('#remove').onclick=()=>mutate(()=>{removeAt();index=0});
 $('#color').oninput=e=>mutate(()=>{(profile().background??={}).color=e.target.value});
 $('#inherit').onclick=()=>mutate(()=>{if(profile().background)delete profile().background.color});
@@ -701,7 +811,7 @@ $('#file').onchange=e=>{
    try{
      await checkImage(reader.result);
      mutate(()=>{(config.artwork??={})[key]=reader.result});
-     $('#add').value=key;$('#fileNote').textContent='Select Add field or choose '+key+' as the background.';
+     $('#add').value=key;$('#fileNote').textContent=key+'.png added to the library. Choose Add field or select it as a background.';
    }catch(err){$('#fileNote').textContent=err.message}
  };reader.readAsDataURL(file);
 };
@@ -751,7 +861,12 @@ function publicationSummary(before,after){
    }
    if(!added.length&&!old.size&&before[key].some((item,i)=>item.name!==after[key][i].name))lines.push('Reordered '+label);
  }
- for(const [key,label] of [['defaultStyle','Default style'],['favorites','Favorites'],['centerHold','Center hold'],['artwork','Artwork']]){
+ const oldArt=before.artwork||{},newArt=after.artwork||{};
+ const added=Object.keys(newArt).filter(key=>newArt[key]!==oldArt[key]);
+ const removed=Object.keys(oldArt).filter(key=>!Object.hasOwn(newArt,key));
+ if(added.length)lines.push('Added or replaced PNGs · '+added.join(', '));
+ if(removed.length)lines.push('Deleted PNGs · '+removed.join(', '));
+ for(const [key,label] of [['defaultStyle','Default style'],['favorites','Favorites'],['centerHold','Center hold']]){
    if(JSON.stringify(before[key])!==JSON.stringify(after[key]))lines.push(label+' changed');
  }
  return lines.join('\n');
@@ -806,7 +921,7 @@ function enablePublishing(target){
  $('#publish').onclick=()=>{
    try{
      pending=publicationDraft(config,baseline);
-     check(!$('#budget').classList.contains('over'),'This draft may exceed the watch download limit. Reduce the fields or artwork before publishing.');
+     check(!$('#budget').classList.contains('over'),'This draft may exceed the watch download limit. Reduce fields or choose Keep in library for an image in Artwork.');
      $('#publishSummary').textContent=publicationSummary(baseline,pending);
      error.textContent='';secret.value='';
      submit.textContent='Save v'+pending.revision;

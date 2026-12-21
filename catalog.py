@@ -112,7 +112,7 @@ def compile_config(config, root):
         ET.SubElement(images, 'bitmap', id=assets[png.stem], filename='artwork/'+png.name)
     # Source exports carry PNG data URLs. Compile the original PNG locally and
     # send a small palette bitmap to devices that do not have the new artwork.
-    def inline_image(name, uri):
+    def inline_image(name, uri, include):
         prefix = 'data:image/png;base64,'
         if (not isinstance(uri,str) or not uri.startswith(prefix) or len(uri)>1500000):
             raise SystemExit(f'Expected a PNG data URL under 1.5 MB for {name}')
@@ -125,8 +125,11 @@ def compile_config(config, root):
             with Image.open(io.BytesIO(data),formats=['PNG']) as source:
                 if max(source.size)>1024:
                     raise ValueError('maximum dimension is 1024')
+                if not include:
+                    source.verify()
+                    return None
                 image = source.convert('RGBA')
-        except (ValueError, OSError, Image.DecompressionBombError) as exc:
+        except (ValueError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
             raise SystemExit(f'Invalid PNG for {name}: {exc}')
         originals[name] = data
         image.thumbnail((48,48),Image.Resampling.LANCZOS)
@@ -144,13 +147,10 @@ def compile_config(config, root):
     if not isinstance(inline,dict):
         raise SystemExit('artwork must map names to PNG data URLs')
     originals = {}
-    packed = {}
-    for key,uri in inline.items():
+    for key in inline:
         if key in elements or key in assets or not re.fullmatch('[a-z][a-z0-9_]{0,31}',key):
             raise SystemExit(f'Invalid or duplicate artwork name: {key}')
-        packed[key] = inline_image(key,uri)
         assets[key] = 'Art_' + key
-        ET.SubElement(images, 'bitmap', id=assets[key], filename='../build/artwork/'+key+'.png')
     elements.update(assets)
 
     def placement(entry):
@@ -232,7 +232,17 @@ def compile_config(config, root):
     }}
     used = {entry[0] for group in fields for entry in group} | {style[1] for style in styles}
     used.update(row[7] for row in library)
-    downloads = {key:value for key,value in packed.items() if key in used}
+    # Keep the entire library in the editable source. Only referenced uploads
+    # need a resource in the USB build and a thumbnail in the wireless update.
+    downloads = {}
+    for key,uri in inline.items():
+        thumbnail = inline_image(key, uri, key in used)
+        if thumbnail is None:
+            del assets[key]
+            elements.remove(key)
+            continue
+        downloads[key] = thumbnail
+        ET.SubElement(images, 'bitmap', id=assets[key], filename='../build/artwork/'+key+'.png')
     if downloads:
         payload['artwork'] = downloads
     encoded = json.dumps(payload,separators=(',',':'))+'\n'
@@ -240,7 +250,7 @@ def compile_config(config, root):
         encoded = None
     return SimpleNamespace(profiles=profiles,hold=hold,url=url,revision=revision,indices=indices,
                            library=library,default_style=default_style,pins=pins,
-                           assets=assets,images=images,inline=inline,originals=originals,elements=elements,
+                           assets=assets,images=images,inline=originals.keys(),originals=originals,elements=elements,
                            units=units,styles=styles,fields=fields,encoded=encoded)
 
 
