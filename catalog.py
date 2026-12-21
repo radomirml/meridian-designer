@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 slots = {
     'top': (0,-.46), 'bottom': (0,.46), 'bottomArt': (0,.41),
     'topLeft': (-.135,-.46), 'topRight': (.14,-.46),
+    'leftTopPair': (-.375,-.44), 'rightTopPair': (.375,-.44),
     'left': (-.53,0), 'right': (.465,0),
     'rightCenter': (.385,0), 'rightArt': (.44,.09),
 }
@@ -21,6 +22,7 @@ for side, sign in [('left',-1), ('right',1)]:
                       ('Below',.43,.15), ('Lower',.43,.36), ('Bottom',.35,.55)]:
         slots[side+row] = (sign*x,y)
 standard = {'weather','temperature','windDirection','windArrow','windCompass','windSpeed','date','steps',
+            'weatherTemp','windSpeedArrow','windSpeedOutline','windSpeedCompass',
             'heartRate','notifications','battery','nextSun','sunrise','sunset',
             'digitalTime','pomeranian','reindeer'}
 # Glyph in MeridianIcons, designer label and preview value.

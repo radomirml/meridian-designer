@@ -1,5 +1,5 @@
 {
-  "revision": 3,
+  "revision": 4,
   "defaultStyle": "Black",
   "styles": [
     {
@@ -90,31 +90,44 @@
       "layout": "outdoor",
       "wind": "m/s",
       "slots": {
-        "leftTop": "weather",
-        "rightTop": "windArrow",
-        "leftUpper": "temperature",
-        "rightUpper": "windSpeed",
         "leftAbove": "date",
         "rightAbove": "nextSun",
         "leftBelow": "heartRate",
         "rightBelow": "steps",
         "leftBottom": "notifications",
         "rightBottom": "battery"
-      }
+      },
+      "elements": [
+        {
+          "element": "weatherTemp",
+          "at": "leftTopPair",
+          "size": 2
+        },
+        {
+          "element": "windSpeedArrow",
+          "at": "rightTopPair",
+          "size": 2
+        }
+      ]
     },
     {
       "name": "Hybrid",
       "layout": "hybrid",
       "slots": {
-        "leftTop": "weather",
-        "leftUpper": "temperature",
         "leftAbove": "date",
         "leftBelow": "steps",
         "leftLower": "heartRate",
         "leftBottom": "notifications",
         "rightCenter": "digitalTime",
         "rightBottom": "battery"
-      }
+      },
+      "elements": [
+        {
+          "element": "weatherTemp",
+          "at": "leftTopPair",
+          "size": 2
+        }
+      ]
     },
     {
       "name": "Christmas",
@@ -130,17 +143,25 @@
       "layout": "pom",
       "wind": "m/s",
       "slots": {
-        "leftTop": "weather",
-        "leftUpper": "temperature",
         "leftAbove": "date",
         "leftBelow": "steps",
         "leftLower": "heartRate",
         "leftBottom": "notifications",
-        "rightTop": "windArrow",
-        "rightUpper": "windSpeed",
         "rightArt": "pomeranian",
         "rightBottom": "battery"
-      }
+      },
+      "elements": [
+        {
+          "element": "weatherTemp",
+          "at": "leftTopPair",
+          "size": 2
+        },
+        {
+          "element": "windSpeedArrow",
+          "at": "rightTopPair",
+          "size": 2
+        }
+      ]
     },
     {
       "name": "Daily",

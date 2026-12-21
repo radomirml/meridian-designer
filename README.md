@@ -26,6 +26,15 @@ and reapply your changes. The editor checks the exact file version it loaded.
 After a save, follow **Check deployment** and wait for the Pages workflow to
 succeed. A failed deployment leaves the commit in GitHub and the previous site live.
 
+## Weather and wind
+
+Select a weather or wind field and choose **Combine** to merge two separate
+readings. You can also add **Weather + temperature** or **Wind speed + direction**
+directly. The first size puts the icon beside the value, the second stacks them,
+and the third adds a ring. Choose **Direction** to switch between an arrow,
+an outline and compass letters. **Sample weather** only affects the preview.
+Install the updated watch app before downloading profiles using combined fields.
+
 ## Watch styles
 
 Select a watch style above the dial to set the default for all profiles.

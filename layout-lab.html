@@ -120,6 +120,8 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row"><label for="time">Hand position</label><output id="reading"></output></div>
 <input id="time" type="range" min="0" max="719" value="608">
 <div class="row"><label><input id="guides" type="checkbox" checked> Guides</label><button id="cross">Test overlap</button></div>
+<div class="row controls" id="sampleSky"><label for="skyCondition">Sample weather</label>
+<select id="skyCondition"><option>Clear</option><option>Partly cloudy</option><option selected>Cloudy</option><option>Rain</option><option>Snow</option><option>Thunderstorms</option><option>Fog</option><option>Windy</option><option>Unavailable</option></select></div>
 <p>Drag a field to move it. Hold 12 for styles or the center for profiles.</p>
 </div>
 <details id="stylePanel">
@@ -136,6 +138,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <aside>
 <div class="row"><h2>Field placement</h2><small>Sample data</small></div>
 <div class="row controls"><select id="element" aria-label="Selected field"></select><button id="remove">Remove</button></div>
+<button id="combine" hidden></button>
 <div class="row controls" id="windStyleRow" hidden>
 <label for="windStyle">Direction</label>
 <select id="windStyle"><option value="windArrow">Line arrow</option><option value="windDirection">Outline</option><option value="windCompass">Compass letters</option></select>
@@ -182,7 +185,7 @@ const publishing = null;
 const fallbackStyles = [{"name": "Black", "background": "#000000"}, {"name": "Graphite", "background": "#292931"}, {"name": "Cream", "background": "#EDDFC9"}];
 const seed = {};
 const localArt = [];
-const slots = {"top": [0, -0.46], "bottom": [0, 0.46], "bottomArt": [0, 0.41], "topLeft": [-0.135, -0.46], "topRight": [0.14, -0.46], "left": [-0.53, 0], "right": [0.465, 0], "rightCenter": [0.385, 0], "rightArt": [0.44, 0.09], "leftTop": [-0.36, -0.55], "leftUpper": [-0.39, -0.33], "leftAbove": [-0.43, -0.13], "leftBelow": [-0.43, 0.15], "leftLower": [-0.43, 0.36], "leftBottom": [-0.35, 0.55], "rightTop": [0.36, -0.55], "rightUpper": [0.39, -0.33], "rightAbove": [0.43, -0.13], "rightBelow": [0.43, 0.15], "rightLower": [0.43, 0.36], "rightBottom": [0.35, 0.55]};
+const slots = {"top": [0, -0.46], "bottom": [0, 0.46], "bottomArt": [0, 0.41], "topLeft": [-0.135, -0.46], "topRight": [0.14, -0.46], "leftTopPair": [-0.375, -0.44], "rightTopPair": [0.375, -0.44], "left": [-0.53, 0], "right": [0.465, 0], "rightCenter": [0.385, 0], "rightArt": [0.44, 0.09], "leftTop": [-0.36, -0.55], "leftUpper": [-0.39, -0.33], "leftAbove": [-0.43, -0.13], "leftBelow": [-0.43, 0.15], "leftLower": [-0.43, 0.36], "leftBottom": [-0.35, 0.55], "rightTop": [0.36, -0.55], "rightUpper": [0.39, -0.33], "rightAbove": [0.43, -0.13], "rightBelow": [0.43, 0.15], "rightLower": [0.43, 0.36], "rightBottom": [0.35, 0.55]};
 const labels={notifications:'Notifications',pomeranian:'Pomeranian',reindeer:'Reindeer',steps:'Steps',date:'Date',heartRate:'Heart rate',nextSun:'Next sunrise or sunset',battery:'Battery',temperature:'Temperature'};
 const values={notifications:'3',steps:'8432',date:'THU 17',heartRate:'64',nextSun:'18:30',battery:'8d',temperature:'18°'};
 const icons={
@@ -193,7 +196,10 @@ battery:'<path d="M4-11L-8 2H-1L-4 11L8-2H1Z"/>',
 nextSun:'<path d="M-10 5h20M-6 9h12M-7 5a7 7 0 0 1 14 0M0-12v7m-3-3 3 3 3-3" stroke="currentColor" stroke-width="2" fill="none"/>'
 };
 const metrics = {"calories": ["C", "Calories", "1760"], "floors": ["F", "Floors climbed", "12"], "distance": ["K", "Distance", "6.2 km"], "stepGoal": ["G", "Step goal", "10000"], "activeMinutes": ["A", "Intensity minutes", "32m"], "recovery": ["R", "Recovery time", "8h"], "stress": ["T", "Stress", "26"], "respiration": ["L", "Respiration", "14"], "humidity": ["I", "Humidity", "62%"], "rainChance": ["P", "Precipitation chance", "20%"], "uvIndex": ["V", "UV index", "3.5"], "feelsLike": ["E", "Feels like", "16°"], "pressure": ["Q", "Weather pressure", "1016"]};
-Object.assign(labels,{weather:'Weather',windSpeed:'Wind speed',windArrow:'Wind direction · line',sunrise:'Sunrise',sunset:'Sunset',digitalTime:'Digital time'});
+const windPairs={windSpeedArrow:'windArrow',windSpeedOutline:'windDirection',windSpeedCompass:'windCompass'};
+const isPair=id=>id==='weatherTemp'||Object.hasOwn(windPairs,id);
+Object.assign(labels,{weatherTemp:'Weather + temperature',windSpeedArrow:'Wind speed + direction',
+ windSpeedOutline:'Wind speed + outline',windSpeedCompass:'Wind speed + compass',weather:'Weather',windSpeed:'Wind speed',windArrow:'Wind direction · line',sunrise:'Sunrise',sunset:'Sunset',digitalTime:'Digital time'});
 const windStyles=['windDirection','windArrow','windCompass'];
 Object.assign(labels,{windDirection:'Wind direction · outline',windCompass:'Wind direction · letters'});
 Object.assign(values,{windSpeed:'5 m/s',sunrise:'06:51',sunset:'18:30'});
@@ -303,7 +309,7 @@ function coords(e){
 }
 function options(){
  const selected=$('#add').value;
- $('#add').replaceChildren(...Object.entries(labels).map(([id,name])=>new Option(name,id)),...[...art.keys()].filter(k=>!own(labels,k)).map(k=>new Option(k,k)));
+ $('#add').replaceChildren(...Object.entries(labels).filter(([id])=>!own(windPairs,id)||id==='windSpeedArrow').map(([id,name])=>new Option(name,id)),...[...art.keys()].filter(k=>!own(labels,k)).map(k=>new Option(k,k)));
  if(selected&&[...$('#add').options].some(o=>o.value===selected))$('#add').value=selected;
  $('#bg').replaceChildren(new Option('Use style',''),...[...art.keys()].map(id=>new Option(own(labels,id)?labels[id]:id,id)));
 }
@@ -353,11 +359,37 @@ function updateBudget(){
  $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>6000||count>2);
  $('#usage').textContent=(count?'Up to ~':'')+bytes+' / 6000 bytes'+(count>2?' · Too many images':bytes>6000?' · Check size before publishing':'');
 }
-function removeAt(){
+function removeAt(i=index){
  const p=profile(),keys=Object.keys(p.slots||{});
- if(index<keys.length)delete p.slots[keys[index]];
- else p.elements.splice(index-keys.length,1);
+ if(i<keys.length)delete p.slots[keys[i]];
+ else p.elements.splice(i-keys.length,1);
 }
+// Only offer to merge an unambiguous pair. Keep the two fields' midpoint.
+function combineOption(id){
+ const weather=['weather','temperature'].includes(id);
+ if(!weather&&!windStyles.includes(id)&&id!=='windSpeed')return null;
+ const fields=entries(profile());
+ const symbols=weather?['weather']:windStyles;
+ const metric=weather?'temperature':'windSpeed';
+ const matches=fields.map((e,i)=>i).filter(i=>symbols.includes(fields[i].element)||fields[i].element===metric);
+ if(matches.length!==2)return null;
+ const [a,b]=matches,icon=matches.find(i=>symbols.includes(fields[i].element));
+ if(icon==null||!matches.some(i=>fields[i].element===metric))return null;
+ const element=weather?'weatherTemp':Object.keys(windPairs).find(k=>windPairs[k]===fields[icon].element);
+ const [x1,y1]=coords(fields[a]),[x2,y2]=coords(fields[b]);
+ const x=(x1+x2)/2,y=(y1+y2)/2;
+ const size=Math.abs(x1-x2)>Math.abs(y1-y2)?1:2;
+ const at=Object.keys(slots).find(k=>Math.hypot(slots[k][0]-x,slots[k][1]-y)<.005);
+ const position=at?{at}:{at:clock((Math.round(Math.atan2(x,-y)*360/Math.PI)+720)%720),radius:Math.round(Math.hypot(x,y)*100)/100};
+ return {a,b,item:{element,...position,size},label:'Combine '+(weather?'weather + temperature':'wind speed + direction')};
+}
+$('#combine').onclick=()=>{
+ const pair=combineOption(field()?.[0]);if(!pair)return;
+ mutate(()=>{
+   removeAt(pair.b);removeAt(pair.a);
+   (profile().elements??=[]).push(pair.item);index=list().length-1;
+ });
+};
 function moveField(t,r,size){
  const p=profile(),e=entries(p)[index];
  if(!e)return;
@@ -371,18 +403,30 @@ function geometry([id,t,r,n=1]){
  const a=t*Math.PI/360;
  const d=art.has(id)?(n<0?Math.max(document.getElementById(id)?.naturalWidth||118,document.getElementById(id)?.naturalHeight||118):n*39.52):0;
  const x=Math.sin(a)*r*2.08,y=-Math.cos(a)*r*2.08;
+ if(isPair(id)){
+   const tw=measure.measureText(id==='weatherTemp'?values.temperature:values.windSpeed).width;
+   if(n===1)return {x,y,w:tw+(id==='windSpeedCompass'?46:34),h:34};
+   if(n===2)return {x,y,w:Math.max(48,tw*1.25+4),h:78};
+   return {x,y,w:112,h:112};
+ }
  if(id==='weather')return {x,y,w:44,h:44};
  if(id==='windCompass')return {x,y,w:42,h:30};
  if(windStyles.includes(id))return {x,y,w:30,h:30};
  if(id==='digitalTime')return {x,y,w:96,h:154};
+ if(n===1&&icons[id])return {x,y,w:Math.max(46,measure.measureText(values[id]).width+32),h:34};
  return {x,y,w:d||(n===3?112:n===2?95:102),h:d||(n===3?112:n===2?76:34)};
 }
 function draw(){
  const [id,t,r,n=1]=field()||[null,0,0,1], guides=$('#guides').checked;
  $('#clock').value=t;$('#radius').value=r;$('#angle').textContent=clock(Math.round(t)%720);$('#distance').textContent=Math.round(r)+'%';
  [...$('#sizes').children].forEach((b,j)=>b.setAttribute('aria-pressed',j+1===(n<0?3:n)));
- $('#windStyleRow').hidden=!windStyles.includes(id);
- if(windStyles.includes(id))$('#windStyle').value=id;
+ $('#sampleSky').hidden=!list().some(([key])=>key==='weather'||key==='weatherTemp');
+ const option=combineOption(id);
+ $('#combine').hidden=!option;
+ if(option)$('#combine').textContent=option.label;
+ const direction=windPairs[id]??id;
+ $('#windStyleRow').hidden=!windStyles.includes(direction);
+ if(windStyles.includes(direction))$('#windStyle').value=direction;
  document.querySelectorAll('#sizes button').forEach(b=>b.disabled=!id||windStyles.includes(id)||['weather','digitalTime'].includes(id));
  for(const sel of ['#clock','#radius','#remove','#element','#cross'])$(sel).disabled=!id;
  $('#insert').disabled=list().length>=20;
@@ -429,15 +473,27 @@ function draw(){
      const parts=$('#reading').textContent.padStart(5,'0').split(':');
      svg+='<text font-size="78" y="-17">'+parts[0]+'</text><text font-size="78" y="71">'+parts[1]+'</text></g>';return;
    }
-   if(key==='windCompass'){
-     svg+='<text y="7" font-size="22" fill="'+muted+'">NW</text></g>';return;
-   }
-   if(key==='windDirection'||key==='windArrow'){
-     const path=key==='windArrow'?'M-8 -5L0 -13L8 -5M0 -13V11':'M0 -13L8 11L0 6L-8 11Z';
-     svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>';return;
-   }
-   if(key==='weather'){
-     svg+='<svg x="-22" y="-22" width="44" height="44" viewBox="44 0 44 44" overflow="hidden"><image href="'+$('#sky').src+'" width="396" height="44" style="filter:brightness('+(light?.34:.78)+')"/></svg></g>';return;
+   if(isPair(key)||windStyles.includes(key)||key==='weather'){
+     const sky=key==='weather'||key==='weatherTemp',combined=isPair(key);
+     const symbol=windPairs[key]??key,compact=combined&&size===1;
+     const text=sky?values.temperature:values.windSpeed;
+     const iw=sky?28:symbol==='windCompass'?measure.measureText('NW').width:26;
+     const ix=compact?-(measure.measureText(text).width+5)/2:0;
+     const iy=combined&&size>1?(size===2?-19:-21):0;
+     if(combined&&size===3)svg+='<circle r="56" fill="none" stroke="'+muted+'"/>';
+     svg+='<g transform="translate('+ix+' '+iy+')">';
+     if(sky){
+       const side=compact?28:44;
+       svg+='<svg x="'+(-side/2)+'" y="'+(-side/2)+'" width="'+side+'" height="'+side+'" viewBox="'+($('#skyCondition').selectedIndex*44)+' 0 44 44" overflow="hidden"><image href="'+$('#sky').src+'" width="396" height="44" style="filter:brightness('+(light?.34:.78)+')"/></svg>';
+     }else if(symbol==='windCompass'){
+       svg+='<text y="7" font-size="22" fill="'+muted+'">NW</text>';
+     }else{
+       const path=symbol==='windArrow'?'M-8 -5L0 -13L8 -5M0 -13V11':'M0 -13L8 11L0 6L-8 11Z';
+       svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+     }
+     svg+='</g>';
+     if(combined)svg+='<text x="'+(compact?(iw+5)/2:0)+'" y="'+(compact?7:size===3&&!sky?26:30)+'" font-size="'+(compact?22:28)+'">'+text+'</text>';
+     svg+='</g>';return;
    }
    if(size===3)svg+='<circle r="56" fill="none" stroke="'+muted+'"/>';
    const icon=icons[key],gap=4,iconWidth=key==='battery'?16:20;
@@ -609,7 +665,7 @@ $('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved config
 });
 $('#insert').onclick=()=>mutate(()=>{
  const element=$('#add').value;
- (profile().elements??=[]).push({element,at:'1h30',radius:.54,size:art.has(element)?2:1});
+ (profile().elements??=[]).push({element,at:'1h30',radius:.54,size:art.has(element)||isPair(element)?2:1});
  index=list().length-1;
 });
 $('#remove').onclick=()=>mutate(()=>{removeAt();index=0});
@@ -628,6 +684,7 @@ $('#revision').onchange=e=>{
  if(!Number.isInteger(value)||value<1||value>2147483647){e.target.value=config.revision;return}
  checkpoint();config.revision=value;saveDraft();refresh();
 };
+$('#skyCondition').onchange=draw;
 $('#time').oninput=draw;
 $('#cross').onclick=()=>{$('#time').value=540+Math.round(field()[1]/12)%60;draw()};
 async function checkImage(uri){
@@ -803,8 +860,9 @@ if(window.top===window.self&&hostedEditor(publishing,location))enablePublishing(
 $('#element').onchange=e=>{index=+e.target.value;draw()};
 $('#windStyle').onchange=e=>mutate(()=>{
  const p=profile(),keys=Object.keys(p.slots||{});
- if(index<keys.length)p.slots[keys[index]]=e.target.value;
- else p.elements[index-keys.length].element=e.target.value;
+ const key=own(windPairs,field()[0])?Object.keys(windPairs).find(k=>windPairs[k]===e.target.value):e.target.value;
+ if(index<keys.length)p.slots[keys[index]]=key;
+ else p.elements[index-keys.length].element=key;
 });
 for(const k of ['clock','radius']){
  $('#'+k).oninput=e=>{
