@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from catalog import compile_config, render_designer
+from catalog import compile_config, render_designer, write_download
 
 root = Path(__file__).resolve().parent
 config = json.loads((root / 'profiles.json').read_text())
@@ -14,14 +14,17 @@ if not isinstance(config, dict) or 'updateUrl' in config:
     raise SystemExit('Expected public profiles.json without an updateUrl')
 compiled = compile_config(config, root)
 if not compiled.encoded:
-    raise SystemExit('Update too large. Limit to two embedded images and 6000 bytes.')
+    raise SystemExit('Update too large. Limit to 12,000 bytes of layout and 48 KiB of packed artwork.')
 site = root / 'public'
 site.mkdir(exist_ok=True)
 (site / 'resources').mkdir(exist_ok=True)
-for image in ('MeridianIcons', 'MeridianWeather', 'pomeranian', 'reindeer'):
+for image in ('MeridianIcons', 'MeridianWeather'):
     shutil.copyfile(root / f'resources/{image}.png', site / f'resources/{image}.png')
 (site / 'profiles.json').write_text(json.dumps(config, indent=2)+'\n')
-(site / 'meridian-update.json').write_text(compiled.encoded)
+write_download(compiled,site)
+# An optional frozen version for watches installed before the v3 protocol.
+if (root/'legacy-v4.json').exists():
+    shutil.copyfile(root/'legacy-v4.json',site/'meridian-update.json')
 template = (root / 'layout-lab.html').read_text()
 # Only the hosted editor can write. Bind saves to the repository that built
 # this page and the exact Git blob it loaded, never to imported JSON or a URL.

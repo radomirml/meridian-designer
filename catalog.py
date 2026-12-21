@@ -1,5 +1,6 @@
 """Shared validation and compact update generator for Meridian."""
 import base64
+import hashlib
 import io
 import json
 import math
@@ -24,7 +25,7 @@ for side, sign in [('left',-1), ('right',1)]:
 standard = {'weather','temperature','windDirection','windArrow','windCompass','windSpeed','date','steps',
             'weatherTemp','windSpeedArrow','windSpeedOutline','windSpeedCompass',
             'heartRate','notifications','battery','nextSun','sunrise','sunset',
-            'digitalTime','pomeranian','reindeer'}
+            'digitalTime'}
 # Glyph in MeridianIcons, designer label and preview value.
 metrics = {
     'calories': ['C','Calories','1760'], 'floors': ['F','Floors climbed','12'],
@@ -103,7 +104,7 @@ def compile_config(config, root):
         raise SystemExit('Invalid centerHold')
     if not isinstance(profiles, list) or not profiles or len(profiles)>32:
         raise SystemExit('Expected 1 to 32 profiles')
-    assets = {'pomeranian': 'Pomeranian', 'reindeer': 'Reindeer'}
+    assets = {}
     images = ET.Element('resources')
     for png in sorted((root/'resources/artwork').glob('*.png')):
         if png.stem in elements or not re.fullmatch('[a-z][a-z0-9_]*', png.stem):
@@ -111,7 +112,10 @@ def compile_config(config, root):
         assets[png.stem] = 'Art_' + png.stem
         ET.SubElement(images, 'bitmap', id=assets[png.stem], filename='artwork/'+png.name)
     # Source exports carry PNG data URLs. Compile the original PNG locally and
-    # send a small palette bitmap to devices that do not have the new artwork.
+    # publish one immutable palette bitmap per distinct source PNG.
+    pictures = {}
+    costs = {}
+
     def inline_image(name, uri, include):
         prefix = 'data:image/png;base64,'
         if (not isinstance(uri,str) or not uri.startswith(prefix) or len(uri)>1500000):
@@ -132,7 +136,14 @@ def compile_config(config, root):
         except (ValueError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
             raise SystemExit(f'Invalid PNG for {name}: {exc}')
         originals[name] = data
-        image.thumbnail((48,48),Image.Resampling.LANCZOS)
+        # Version the conversion independently of profile edits. Hash the original
+        # so versions also match across Pillow releases and native USB builds.
+        ident = hashlib.sha256(b'palette4-128-v1\0'+data).hexdigest()[:24]
+        if ident in pictures:
+            return ident
+        if max(image.size)>128:
+            w,h = image.size
+            image = image.resize((max(1,w*128//max(w,h)),max(1,h*128//max(w,h))),Image.Resampling.LANCZOS)
         # Index zero is transparent. Pack two 4-bit pixels into each byte.
         indexed = image.convert('RGB').quantize(colors=15)
         palette = indexed.getpalette()[:45]
@@ -141,7 +152,10 @@ def compile_config(config, root):
         pixels = [v+1 if a>=128 else 0 for v,a in zip(indexed.tobytes(),image.getchannel('A').tobytes())]
         pixels.append(0)
         packed = bytes((a<<4)|b for a,b in zip(pixels[::2],pixels[1::2]))
-        return [image.width,image.height,colors,base64.b64encode(packed).decode('ascii')]
+        spec = [image.width,image.height,colors,base64.b64encode(packed).decode('ascii')]
+        pictures[ident] = json.dumps(dict(id=ident,image=spec),separators=(',',':'))+'\n'
+        costs[ident] = len(packed)+128  # palette and record allowance
+        return ident
 
     inline = options.get('artwork',{})
     if not isinstance(inline,dict):
@@ -224,7 +238,7 @@ def compile_config(config, root):
             any(not isinstance(n,str) or n not in names for n in favorites) or len(set(favorites))!=len(favorites)):
         raise SystemExit('Choose 1 to 6 distinct favorites from the profile names')
     indices = [order.index(n) for n in favorites]
-    payload = {'version':2, 'revision':revision, 'order':order, 'favorites':indices, 'centerHold':hold,
+    payload = {'version':3, 'revision':revision, 'order':order, 'favorites':indices, 'centerHold':hold,
                'styles':library,'defaultStyle':default_style,'stylePins':pins,
                'settings':[[p['layout'],p['wind'],p.get('minutes',True)] for p in profiles],
                'profiles':{
@@ -246,12 +260,27 @@ def compile_config(config, root):
     if downloads:
         payload['artwork'] = downloads
     encoded = json.dumps(payload,separators=(',',':'))+'\n'
-    if len(downloads)>2 or len(encoded)>6000:
+    if sum(costs.values())>49152 or len(encoded)>12000:
         encoded = None
     return SimpleNamespace(profiles=profiles,hold=hold,url=url,revision=revision,indices=indices,
                            library=library,default_style=default_style,pins=pins,
-                           assets=assets,images=images,inline=originals.keys(),originals=originals,elements=elements,
+                           assets=assets,images=images,pictures=pictures,versions=downloads,art_bytes=sum(costs.values()),inline=originals.keys(),originals=originals,elements=elements,
                            units=units,styles=styles,fields=fields,encoded=encoded)
+
+
+def write_download(catalog, folder):
+    manifest = folder/'meridian-v3.json'
+    art = folder/'watch-art'
+    art.mkdir(exist_ok=True)
+    for old in art.glob('*.json'):
+        if re.fullmatch('[a-f0-9]{24}', old.stem) and (not catalog.encoded or old.stem not in catalog.pictures):
+            old.unlink()
+    if not catalog.encoded:
+        manifest.unlink(missing_ok=True)
+        return
+    for ident, encoded in catalog.pictures.items():
+        (art/(ident+'.json')).write_text(encoded)
+    manifest.write_text(catalog.encoded)
 
 
 def render_designer(template, config, local_art=()):

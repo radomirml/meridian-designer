@@ -120,7 +120,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <nav id="roster" aria-label="All profiles"></nav>
 <div class="actions" id="manage"><button id="up" aria-label="Move earlier">↑</button><button id="down" aria-label="Move later">↓</button><button id="rename">Rename</button><button id="copy">Copy</button><button id="delete">Delete</button></div>
 <hr><p id="favoriteCount"></p>
-<hr><div id="storage"><h2>Watch update</h2><progress id="budget" max="6000"></progress><p id="usage"></p></div>
+<hr><div id="storage"><h2>Watch update</h2><progress id="budget" max="12000" aria-label="Layout bytes"></progress><p id="usage"></p></div>
 <div class="row controls"><label for="revision">Revision</label><input id="revision" type="number" min="1" max="2147483647"></div>
 <div class="actions"><button id="undo">Undo</button><button id="reset">Reset all</button></div>
 </aside>
@@ -178,6 +178,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </details>
 <details id="artPanel" open><summary>Artwork <small id="artCount"></small></summary>
 <p>Saving keeps the full library. Only uploads used by profiles or styles go into the watch update.</p>
+<progress id="artBudget" max="49152" aria-label="Estimated image storage" style="width:100%;accent-color:var(--amber)"></progress>
 <p id="artUsage"></p>
 <input id="file" type="file" accept="image/png" aria-label="Upload PNG artwork"><p id="fileNote" role="status"></p>
 <ul id="artList" aria-label="Artwork and usage"></ul>
@@ -198,7 +199,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </form>
 </dialog>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><p id="hint"></p><input id="entry" type="text" maxlength="24" autocomplete="off" aria-label="Profile name"><p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">Cancel</button><button id="apply">Apply</button></div></form></dialog>
-<div id="art"><img id="sky" src="resources/MeridianWeather.png" alt=""><img id="symbols" src="resources/MeridianIcons.png" alt=""><img id="pomeranian" src="resources/pomeranian.png" alt=""><img id="reindeer" src="resources/reindeer.png" alt=""></div>
+<div id="art"><img id="sky" src="resources/MeridianWeather.png" alt=""><img id="symbols" src="resources/MeridianIcons.png" alt=""></div>
 <script>
 const $=s=>document.querySelector(s), dial=$('#dial'), menu=$('#chooser');
 const publishing = null;
@@ -206,7 +207,7 @@ const fallbackStyles = [{"name": "Black", "background": "#000000"}, {"name": "Gr
 const seed = {};
 const localArt = [];
 const slots = {"top": [0, -0.46], "bottom": [0, 0.46], "bottomArt": [0, 0.41], "topLeft": [-0.135, -0.46], "topRight": [0.14, -0.46], "leftTopPair": [-0.375, -0.44], "rightTopPair": [0.375, -0.44], "left": [-0.53, 0], "right": [0.465, 0], "rightCenter": [0.385, 0], "rightArt": [0.44, 0.09], "leftTop": [-0.36, -0.55], "leftUpper": [-0.39, -0.33], "leftAbove": [-0.43, -0.13], "leftBelow": [-0.43, 0.15], "leftLower": [-0.43, 0.36], "leftBottom": [-0.35, 0.55], "rightTop": [0.36, -0.55], "rightUpper": [0.39, -0.33], "rightAbove": [0.43, -0.13], "rightBelow": [0.43, 0.15], "rightLower": [0.43, 0.36], "rightBottom": [0.35, 0.55]};
-const labels={notifications:'Notifications',pomeranian:'Pomeranian',reindeer:'Reindeer',steps:'Steps',date:'Date',heartRate:'Heart rate',nextSun:'Next sunrise or sunset',battery:'Battery',temperature:'Temperature'};
+const labels={notifications:'Notifications',steps:'Steps',date:'Date',heartRate:'Heart rate',nextSun:'Next sunrise or sunset',battery:'Battery',temperature:'Temperature'};
 const values={notifications:'3',steps:'8432',date:'THU 17',heartRate:'64',nextSun:'18:30',battery:'8d',temperature:'18°'};
 const icons={
 notifications:'<path d="M-10-7H10V7H-10ZM-10-6L0 2L10-6" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -232,7 +233,7 @@ for(const [id,[code,label,value]] of Object.entries(metrics)){
 }
 let config,active=0,index=0,hold,hide,drag,origin;
 const profile=()=>config.profiles[active];
-const builtins=new Map(['pomeranian','reindeer'].map(id=>[id,$('#'+id).src]));
+const builtins=new Map();
 for(const id of localArt)builtins.set(id,new URL('resources/artwork/'+id+'.png',document.baseURI).href);
 let art=new Map(builtins);
 const measure=document.createElement('canvas').getContext('2d');
@@ -254,10 +255,19 @@ function validate(raw){
  check(Number.isInteger(c.revision)&&c.revision>=1&&c.revision<=2147483647,'Invalid revision');
  if(!own(c,'centerHold'))c.centerHold='picker';
  check(['next','picker','disabled'].includes(c.centerHold),'Invalid shortcut');
+ // Older exports reference the original two images by name only.
+ for(const id of ['pomeranian','reindeer']){
+   if(!own(c.artwork||{},id)&&seed.artwork?.[id]&&
+      (c.profiles.some(p=>Object.values(p.slots||{}).includes(id)||p.elements?.some(e=>e.element===id)||p.background?.image===id)
+       ||c.styles?.some(s=>s.image===id))){
+     (c.artwork??={})[id]=seed.artwork[id];
+   }
+ }
  const images=c.artwork??{};
  check(!own(c,'artwork')||(c.artwork&&typeof images==='object'&&!Array.isArray(images)),'Invalid artwork');
  for(const [key,uri] of Object.entries(images)){
    check(validArt(key)&&typeof uri==='string'&&uri.length<=1500000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(uri),'Invalid PNG '+key);
+   pngInfo(uri);
  }
  if(!own(c,'styles'))c.styles=structuredClone(fallbackStyles);
  check(Array.isArray(c.styles)&&c.styles.length>0&&c.styles.length<=6,'Expected 1–6 watch styles');
@@ -389,7 +399,7 @@ function removeUploads(collection,keys,keepInLibrary){
 function showArtwork(uses,uploads,unused){
  const gallery=$('#artList'),full=entries(profile()).length>=20;
  $('#artCount').textContent=art.size+' images';
- $('#artUsage').textContent=(uploads.length-unused.length)+' / 2 uploads in update · '+unused.length+' library only';
+
  $('#fileNote').textContent='';
  function confirmRemoval(title,hint,action,fn){
    ask(title,hint,null,()=>mutate(()=>{
@@ -406,7 +416,7 @@ function showArtwork(uses,uploads,unused){
    const header=document.createElement('div');header.className='row';
    const image=new Image();image.alt='';image.src=art.get(key);
    const info=document.createElement('div'),detail=document.createElement('small');
-   const origin=uploaded?'In update':localArt.includes(key)?'Local file':'Built-in';
+   const origin=uploaded?(pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB':'Local file';
    detail.textContent=uploaded&&!refs.length?'Library only':origin+' · '+(refs.length?refs.length+(refs.length===1?' use':' uses'):'Unused');
    info.append(name,detail);header.append(image,info);item.append(header);
    const actions=document.createElement('div');actions.className='actions';
@@ -416,6 +426,25 @@ function showArtwork(uses,uploads,unused){
    add.onclick=()=>addField(key);
    actions.append(add);
    if(uploaded){
+     const replace=document.createElement('button');replace.textContent='Replace';
+     replace.setAttribute('aria-label','Replace '+name);
+     replace.onclick=()=>{
+       const picker=document.createElement('input');picker.type='file';picker.accept='image/png';
+       picker.onchange=async()=>{
+         const file=picker.files[0];if(!file)return;
+         try{
+           check(file.type==='image/png'&&file.size<=1100000,'Choose a PNG under 1 MB.');
+           const uri=await new Promise((resolve,reject)=>{
+             const reader=new FileReader();reader.onload=()=>resolve(reader.result);
+             reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
+           });
+           await checkImage(uri);
+           confirmRemoval('Replace '+name+'?',file.name+' will replace this image everywhere. Positions stay the same.','Replace',()=>{config.artwork[key]=uri});
+         }catch(err){$('#fileNote').textContent=err.message}
+       };
+       picker.click();
+     };
+     actions.append(replace);
      const locations=refs.map(ref=>'• '+ref.label).join('\n');
      if(refs.length){
        const keep=document.createElement('button');keep.textContent='Keep in library';
@@ -448,8 +477,17 @@ function showArtwork(uses,uploads,unused){
    'These images already take no space on the watch. Delete them from your draft library?\n\n'+unused.map(k=>k+'.png').join(', '),
    'Delete',()=>removeUploads(config,unused,false));
 }
-function updateBudget(count){
- const data={version:2,revision:config.revision,order:config.profiles.map(p=>p.name),
+// PNG IHDR dimensions and the generator's exact floor rounding for downscaling.
+function pngInfo(uri){
+ const head=atob(uri.slice(22,54));
+ const view=new DataView(Uint8Array.from(head,c=>c.charCodeAt(0)).buffer);
+ const w=view.getUint32(16),h=view.getUint32(20),side=Math.max(w,h);
+ check(w>0&&h>0&&side<=1024,'Image must fit within 1024 × 1024');
+ const scaled=n=>side<=128?n:Math.max(1,Math.floor(n*128/side));
+ return {side,bytes:Math.ceil(scaled(w)*scaled(h)/2)+128};
+}
+function updateBudget(keys,unused){
+ const data={version:3,revision:config.revision,order:config.profiles.map(p=>p.name),
   favorites:config.favorites.map(n=>config.profiles.findIndex(p=>p.name===n)),
   centerHold:config.centerHold,settings:config.profiles.map(p=>[p.layout,p.wind||'m/s',p.minutes??true]),profiles:Object.create(null)};
  data.styles=config.styles.map(s=>[s.name,...['background',...optionalColors].map(k=>s[k]?parseInt(s[k].slice(1),16):null),
@@ -461,9 +499,16 @@ function updateBudget(count){
    const bg=p.background||{};
    data.profiles[p.name]=[fields,[bg.color?parseInt(bg.color.slice(1),16):null,bg.image??null,p.adaptiveHands??false]];
  }
- const bytes=JSON.stringify(data).length+1+count*1760;
- $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>6000||count>2);
- $('#usage').textContent=(count?'Up to ~':'')+bytes+' / 6000 bytes'+(count>2?' · Too many images':bytes>6000?' · Check size before publishing':'');
+ if(keys.length)data.artwork=Object.fromEntries(keys.map(k=>[k,'0'.repeat(24)]));
+ const bytes=JSON.stringify(data).length+1;
+ const images=new Set(keys.map(k=>config.artwork[k]));
+ let total=0;
+ for(const uri of images)total+=pngInfo(uri).bytes;
+ $('#artBudget').value=total;
+ $('#artBudget').style.accentColor=total>49152?'#ff715f':'var(--amber)';
+ $('#artUsage').textContent='~'+(total/1024).toFixed(1)+' / 48 KiB · '+keys.length+' in use · '+unused+' library only'+(total>49152?' · Over budget':'');
+ $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>12000||total>49152);
+ $('#usage').textContent='Layout '+bytes+' / 12000 bytes'+(total>49152?' · Artwork too large':bytes>12000?' · Layout too large':'');
 }
 function removeAt(i=index){
  const p=profile(),keys=Object.keys(p.slots||{});
@@ -507,7 +552,7 @@ function moveField(t,r,size){
 }
 function geometry([id,t,r,n=1]){
  const a=t*Math.PI/360;
- const d=art.has(id)?(n<0?Math.max(document.getElementById(id)?.naturalWidth||118,document.getElementById(id)?.naturalHeight||118):n*39.52):0;
+ const d=art.has(id)?(n<0?(own(config.artwork||{},id)?pngInfo(art.get(id)).side:118):n*39.52):0;
  const x=Math.sin(a)*r*2.08,y=-Math.cos(a)*r*2.08;
  if(isPair(id)){
    const tw=measure.measureText(id==='weatherTemp'?values.temperature:values.windSpeed).width;
@@ -729,7 +774,7 @@ function refresh(){
  const uses=artworkUses(config);
  const uploads=Object.keys(config.artwork||{});
  const unused=uploads.filter(key=>!uses.has(key));
- showArtwork(uses,uploads,unused);updateBudget(uploads.length-unused.length);draw();
+ showArtwork(uses,uploads,unused);updateBudget(uploads.filter(k=>uses.has(k)),unused.length);draw();
 }
 function ask(title,hint,value,callback,items=config.profiles){
  const form=$('#form'),entry=$('#entry'),dialog=$('#modal');

@@ -5,7 +5,7 @@ The editable source is `profiles.json`. The site and watch download are generate
 1. Enable GitHub Pages with **GitHub Actions** as the source. Push this directory to the main branch or run **Deploy designer** manually.
 2. Open the published site and edit your profiles. Drafts are local to the current browser.
 3. Use **Save to GitHub** on the hosted designer. Review the changes, then confirm the new revision. You can also use **Export JSON** and commit the exported `profiles.json` manually.
-4. After the deployment succeeds, use **Update profiles** on a connected Meridian watch configured for this site's `meridian-update.json`. The previous deployment stays live if validation fails.
+4. After the deployment succeeds, use **Update profiles** on a connected Meridian watch configured for this site's `meridian-v3.json`. The previous deployment stays live if validation fails.
 
 ## Saving directly from GitHub Pages
 
@@ -30,10 +30,17 @@ succeed. A failed deployment leaves the commit in GitHub and the previous site l
 
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
 Upload a PNG, then choose **Save to GitHub** to keep it in the public library.
-You can keep more than two uploads in `profiles.json` within the 8 MB file limit.
-Only images referenced by a profile or style are sent in `meridian-update.json`.
-The watch download allows two distinct uploaded images and 6000 bytes total.
-Built-in images are already on the watch.
+The editable file can hold up to 8 MB, including unused seasonal artwork.
+Pom and Reindeer work like any other uploaded PNG. **Replace** changes
+the picture in every placement while keeping the layout.
+
+Install a connected build supporting format 3 once. Only the image IDs used
+by profiles or styles appear in the 12,000-byte layout download. The watch
+fetches new pictures from `watch-art/` and reuses matching installed or cached
+copies. The Artwork meter estimates the 48 KiB packed image budget for one
+revision. It counts duplicate PNGs once and excludes unused uploads. Wireless
+copies fit within 128 × 128 pixels with 15 colors and transparency. USB builds
+use the original PNGs referenced at build time.
 
 - **Add field** places a copy in the current layout. You can also choose the
   image as a dial or style background.
