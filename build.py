@@ -21,6 +21,12 @@ site.mkdir(exist_ok=True)
 for image in ('MeridianIcons', 'MeridianWeather'):
     shutil.copyfile(root / f'resources/{image}.png', site / f'resources/{image}.png')
 (site / 'profiles.json').write_text(json.dumps(config, indent=2)+'\n')
+for name in ('resources/Dial.js','FONT-LICENSE.txt'):
+    shutil.copyfile(root/name,site/name)
+for font in ('Classic','Bold','Sport','Outline'):
+    for size in range(4):
+        name = f'resources/Clock{font}{size}.png'
+        shutil.copyfile(root/name,site/name)
 write_download(compiled,site)
 # An optional frozen version for watches installed before the v3 protocol.
 if (root/'legacy-v4.json').exists():

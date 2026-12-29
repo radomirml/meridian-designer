@@ -26,6 +26,59 @@ and reapply your changes. The editor checks the exact file version it loaded.
 After a save, follow **Check deployment** and wait for the Pages workflow to
 succeed. A failed deployment leaves the commit in GitHub and the previous site live.
 
+## Digital clocks and sun rings
+
+Revision 6 adds **Digital**, **Photographer** and **Solar Analog** after the
+original profiles. They are available in watch settings. To add one to the
+six-name quick picker, unstar an existing favorite first. Install the updated
+Meridian watch app over USB once before downloading these profiles. Older
+builds reject the extended settings and keep the previous collection.
+
+Choose **Copy** on Photographer to experiment. Under **Time & light** choose
+Analog, Digital or Hybrid. Digital centers a horizontal clock and hides the
+hands, hub and dividers. Hybrid places a stacked clock to the right of the
+hands. Analog removes the digital fields. Use **Undo** to recover a prior
+placement. **Select clock** opens the type controls. Drag the clock like any
+other field. Choose Classic, Bold, Sport or Outline, size, colors, seconds and
+12/24-hour formatting. The separator color also applies to seconds. A full
+six-digit row caps XL at Large. Always-on display settings stay independent.
+
+**Hour markers** can be hidden, classic or 24-hour. Auto uses the 24-hour scale
+with a ring, hides markers in digital mode and keeps the existing analog markers
+otherwise. The minute marker override only affects classic markers. The ring
+runs clockwise from midnight at the bottom, through 06 on the left, noon at
+the top and 18 on the right. Two ticks mark sunrise and sunset. The dot or
+line indicates local clock time. The separate azimuth field shows direction
+clockwise from true north.
+
+- **Daylight** distinguishes day and night at sunrise and sunset.
+- **Photography** highlights golden hour (−4° to +6°) and blue hour
+  (−6° to −4°), with nautical and astronomical twilight before night at −18°.
+- **Astronomical** separates civil, nautical and astronomical twilight at
+  −6°, −12° and −18°. Sunrise and sunset use −0.833°.
+
+Use **Field placement** to add the current or next photo light and photo
+countdown together. Before a window they show when it starts. During a window
+they show time remaining. Current light phase, next phase, phase time left,
+the current or next golden window, elevation, azimuth and time until sunset
+also work without a ring. Add a battery, step goal or day progress bar and
+use the size buttons to set its length. **Progress bars** adjusts all bars
+in that profile, including color, track, height and segmentation.
+
+Choose a case size and drag the full-day slider. Solar fields and rings
+enable the date, location and jump buttons. Named cities use their local time
+zone. For a custom location, set longitude positive east and enter the UTC
+offset in hours for the selected date, including daylight saving. The first
+occurrence of a repeated hour is used. Sample coordinates and time controls
+are never exported. Text and readings are approximate.
+
+The watch uses an available activity fix of usable or better quality and
+otherwise the cached Garmin weather location. It never starts GPS. The latter
+location may be stale or set to a different city. Times use the watch time
+zone. The ring goes neutral without a location. Unavailable events show dashes,
+including on polar days. These are geometric estimates for a level horizon.
+Terrain, cloud and atmospheric conditions affect the light you see.
+
 ## Artwork library
 
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
@@ -74,3 +127,5 @@ Set **Watch style** to **Auto** in the watch menu to use the published default.
 Use a new, higher revision for every change, including reversions. All files and embedded artwork in this repository should be suitable for public access. Never add keys or tokens.
 
 To build locally, use Python 3.9+ with Pillow 10+ and run `python3 build.py`. Open `public/index.html`. The generated site needs no server to edit profiles.
+
+Classic, Bold and Outline digit atlases derive from Liberation Sans under the SIL Open Font License. See [FONT-LICENSE.txt](FONT-LICENSE.txt).

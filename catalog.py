@@ -25,7 +25,9 @@ for side, sign in [('left',-1), ('right',1)]:
 standard = {'weather','temperature','windDirection','windArrow','windCompass','windSpeed','date','steps',
             'weatherTemp','windSpeedArrow','windSpeedOutline','windSpeedCompass',
             'heartRate','notifications','battery','nextSun','sunrise','sunset',
-            'digitalTime'}
+            'digitalTime','lightPhase','nextLight','lightRemaining','goldenWindow',
+            'sunElevation','sunAzimuth','untilSunset','photoLight','photoCountdown',
+            'batteryBar','stepsBar','dayBar'}
 # Glyph in MeridianIcons, designer label and preview value.
 metrics = {
     'calories': ['C','Calories','1760'], 'floors': ['F','Floors climbed','12'],
@@ -37,6 +39,69 @@ metrics = {
     'pressure': ['Q','Weather pressure','1016']
 }
 standard.update(metrics)
+
+# The order here defines the three optional arrays in settings[3]. Enum values
+# go on the wire as indices. Integer triples are minimum, maximum and default.
+dial_schema = {
+    'clock': {
+        'mode': ['auto','digital','hybrid','analog'],
+        'arrangement': ['horizontal','stacked'],
+        'font': ['classic','bold','sport','outline'],
+        'size': ['small','medium','large','xl'],
+        'seconds': ['hidden','small','full'],
+        'format': ['watch','12h','24h'],
+        'markers': ['auto','hidden','classic','24h'],
+        'hourColor': None, 'minuteColor': None, 'separatorColor': None,
+    },
+    'sunRing': {
+        'mode': ['off','daylight','photography','astronomical'],
+        'radius': [70,95,92], 'width': [3,16,10], 'indicator': ['dot','line','off'],
+        'day': '#FFE79A', 'gold': '#FF9D37', 'blue': '#46B7FF',
+        'civil': '#EE6340', 'nautical': '#5364AD', 'astro': '#383665', 'night': '#253047',
+        'pointer': None,
+    },
+    'bars': {'thickness': [2,14,5], 'segments': [1,20,1], 'color': None, 'track': None},
+}
+
+
+def dial_options(profile, fields):
+    if not any(k in profile for k in dial_schema):
+        return []
+    groups = []
+    for key, schema in dial_schema.items():
+        if key not in profile:
+            groups.append(None)
+            continue
+        options = profile[key]
+        if not isinstance(options,dict) or set(options)-set(schema):
+            raise SystemExit(f'Invalid {key} settings')
+        row = []
+        for prop, spec in schema.items():
+            error = f'Invalid {key}.{prop}'
+            if isinstance(spec,list) and isinstance(spec[0],str):
+                value = options.get(prop,spec[0])
+                if value not in spec:
+                    raise SystemExit(error)
+                row.append(spec.index(value))
+            elif isinstance(spec,list):
+                value = options.get(prop,spec[2])
+                if type(value) is not int or not spec[0] <= value <= spec[1]:
+                    raise SystemExit(error)
+                row.append(value)
+            elif prop not in options and spec is None:
+                row.append(None)
+            else:
+                value = options.get(prop,spec)
+                if not isinstance(value,str) or not re.fullmatch('#[0-9a-fA-F]{6}',value):
+                    raise SystemExit(error)
+                row.append(int(value[1:],16))
+        groups.append(row)
+    mode = profile.get('clock',{}).get('mode','auto')
+    digits = any(f[0]=='digitalTime' for f in fields)
+    if mode != 'auto' and digits != (mode != 'analog'):
+        raise SystemExit('Clock mode and digital time field disagree')
+    return [groups]
+
 
 # Older exports have no style library. Preserve the three original dial colors.
 fallback_styles = [
@@ -183,17 +248,17 @@ def compile_config(config, root):
             hour, minute = map(int, match.groups())
             angle = (hour % 12 + minute/60)*math.pi/6
             x,y = round(radius*math.sin(angle),5), round(-radius*math.cos(angle),5)
-        return [key,x,y,size]
+        # Match JSON.stringify at the axes (0 vs -0.0) and at full radius.
+        return [key,int(x) if x in (-1,0,1) else x,int(y) if y in (-1,0,1) else y,size]
 
     library, style_names, default_style = compile_styles(options,assets)
     pins = []
     styles = []
     names = set()
     fields = []
-    units = []
     for p in profiles:
         if (not isinstance(p, dict) or not {'name','layout'} <= set(p) <= {
-                'name','layout','wind','minutes','slots','elements','background','adaptiveHands','style'}
+                'name','layout','wind','minutes','slots','elements','background','adaptiveHands','style',*dial_schema}
             or not isinstance(p.get('adaptiveHands', False), bool)
             or not isinstance(p.get('minutes', True), bool)
             or not isinstance(p['name'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 +-]{0,23}', p['name'])
@@ -227,8 +292,6 @@ def compile_config(config, root):
             raise SystemExit(str(exc))
         if len(fields[-1]) > 20:
             raise SystemExit(f"{p['name']}: at most 20 elements per profile")
-        # A downloaded layout can add wind to any installed profile.
-        units.append(p.get('wind', 'm/s'))
         p['wind'] = p.get('wind','m/s')
         p['fields'] = fields[-1]
 
@@ -238,9 +301,10 @@ def compile_config(config, root):
             any(not isinstance(n,str) or n not in names for n in favorites) or len(set(favorites))!=len(favorites)):
         raise SystemExit('Choose 1 to 6 distinct favorites from the profile names')
     indices = [order.index(n) for n in favorites]
+    settings = [[p['layout'],p['wind'],p.get('minutes',True),*dial_options(p,p['fields'])] for p in profiles]
     payload = {'version':3, 'revision':revision, 'order':order, 'favorites':indices, 'centerHold':hold,
                'styles':library,'defaultStyle':default_style,'stylePins':pins,
-               'settings':[[p['layout'],p['wind'],p.get('minutes',True)] for p in profiles],
+               'settings':settings,
                'profiles':{
         p['name']: [p['fields'], style] for p,style in zip(profiles,styles)
     }}
@@ -265,7 +329,7 @@ def compile_config(config, root):
     return SimpleNamespace(profiles=profiles,hold=hold,url=url,revision=revision,indices=indices,
                            library=library,default_style=default_style,pins=pins,
                            assets=assets,images=images,pictures=pictures,versions=downloads,art_bytes=sum(costs.values()),inline=originals.keys(),originals=originals,elements=elements,
-                           units=units,styles=styles,fields=fields,encoded=encoded)
+                           settings=settings,styles=styles,fields=fields,encoded=encoded)
 
 
 def write_download(catalog, folder):
@@ -287,7 +351,7 @@ def render_designer(template, config, local_art=()):
     """Keep local endpoints out of designer exports and escape inline script data."""
     public = dict(config) if isinstance(config,dict) else {'profiles':config}
     public.pop('updateUrl',None)
-    for name,value in [('seed',public),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
+    for name,value in [('seed',public),('dialSchema',dial_schema),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
         data = json.dumps(value,ensure_ascii=False).replace('<',r'\u003c')
         template = re.sub(r'^const '+name+r' = .*;$',lambda _: 'const '+name+' = '+data+';',template,flags=re.M)
     return template

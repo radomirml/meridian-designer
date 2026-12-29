@@ -16,6 +16,21 @@ header{margin-bottom:20px;flex-wrap:wrap}
 h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:16px}
 .brand{display:flex;gap:12px;align-items:center}.brand svg{color:var(--amber)}
 p,small,summary{font-size:13px;color:var(--muted)}
+#displayPanel{margin-bottom:12px}
+#displayPanel details{border:none;border-top:1px solid var(--line);border-radius:0;padding:9px 0 0;margin-top:8px}
+#displayPanel label{flex:1}
+#displayPanel input[type=number]{width:75px}
+#displayPanel input[type=color]{width:40px;height:29px}
+#displayPanel button,#jumps button,#today{font-size:12px;padding:5px 8px}
+#displayPanel select,#place,#dateSample,#device{padding:5px 7px}
+#dateSample{color:inherit;background:#22272e;border:1px solid #3c4149;border-radius:8px;max-width:60%}
+#customPlace{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;margin:6px 0}
+#customPlace input{width:100%;padding:5px}
+#solarSample{border-block:1px solid var(--line);padding:10px 0;margin-bottom:12px}
+#jumps{margin:8px 0;gap:6px}
+#place{max-width:56%}
+#solarStatus{font-size:13px;text-align:right}
+#view .row{flex-wrap:wrap}
 main{display:grid;grid-template-columns:235px minmax(300px,1fr) minmax(290px,325px);gap:20px;align-items:start}
 section{min-width:0}aside,details,dialog{background:#1a1e24;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
 dialog{max-width:min(400px,94%);width:100%}dialog::backdrop{background:#0009}
@@ -110,7 +125,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </style>
 <header>
 <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="20" cy="20" r="17"/><path d="M20 3v4M3 20h4M33 20h4M20 33v4M12 14l8 6 9-10"/></svg>
-<div><h1>Meridian</h1><p>Watch face designer · Epix Pro 47 mm</p></div></div>
+<div><h1>Meridian</h1><p>Watch face designer · Epix Pro</p></div></div>
 <div class="actions"><span id="status" role="status"></span><input id="import" type="file" accept=".json,application/json" hidden><button id="load">Import</button><button id="save">Export JSON</button><button id="publish" hidden>Save to GitHub</button></div>
 </header>
 <div id="message" hidden role="alert"></div>
@@ -133,8 +148,22 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div id="chooser" hidden><b>Hold to select</b><div id="choices"></div><button id="close">Cancel</button></div>
 </div>
 <div id="view">
-<div class="row"><label for="time">Hand position</label><output id="reading"></output></div>
-<input id="time" type="range" min="0" max="719" value="608">
+<div class="row controls"><label for="device">Epix Pro</label><select id="device"><option value="390">42 mm · 390 px</option><option value="416" selected>47 mm · 416 px</option><option value="454">51 mm · 454 px</option></select><label><input id="is24" type="checkbox" checked>24h</label></div>
+<div class="row"><label for="time">Preview time</label><output id="reading"></output></div>
+<input id="time" type="range" min="0" max="1439" value="608">
+<div id="solarSample">
+<div class="row"><label for="place">Sample location</label><select id="place"></select></div>
+<div id="customPlace" hidden>
+<label>Latitude<input type="number" id="latitude" min="-90" max="90" value="51.5074" step="any"></label>
+<label>Longitude<input type="number" id="longitude" min="-180" max="180" value="-0.1278" step="any"></label>
+<label>UTC ± hours<input type="number" id="zone" min="-12" max="14" value="0" step=".25"></label>
+</div>
+<div class="row controls"><label for="dateSample">Date</label><input type="date" id="dateSample" min="2000-01-01" max="2099-12-31"><button id="today">Today</button></div>
+<div class="row"><small id="zoneLabel"></small><output id="solarStatus"></output></div>
+<div class="actions" id="jumps"></div>
+<p>Preview only. Location, date and time stay out of exports.</p>
+</div>
+
 <div class="row"><label><input id="guides" type="checkbox" checked> Guides</label><button id="cross">Test overlap</button></div>
 <div class="row controls" id="sampleSky"><label for="skyCondition">Sample weather</label>
 <select id="skyCondition"><option>Clear</option><option>Partly cloudy</option><option selected>Cloudy</option><option>Rain</option><option>Snow</option><option>Thunderstorms</option><option>Fog</option><option>Windy</option><option>Unavailable</option></select></div>
@@ -151,6 +180,16 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </details>
 </section>
 <section>
+<aside id="displayPanel">
+<div class="row"><h2>Time &amp; light</h2><button id="selectClock">Select clock</button></div>
+<div class="row controls"><label for="timeMode">Time display</label><select id="timeMode"><option value="analog">Analog</option><option value="digital">Digital</option><option value="hybrid">Hybrid</option></select></div>
+<div class="row controls"><label for="dialMarkers">Hour markers</label><select id="dialMarkers"><option value="auto">Auto</option><option value="hidden">Hidden</option><option value="classic">Classic</option><option value="24h">24-hour</option></select></div>
+<div class="row controls"><label for="sunMode">Sun ring</label><select id="sunMode"><option value="off">Off</option><option value="daylight">Daylight</option><option value="photography">Photography</option><option value="astronomical">Astronomical</option></select></div>
+<details id="digitalPanel"><summary>Digital clock</summary><div id="clockControls"></div><p id="sizeCap" hidden>Full seconds use Large digits to fit the six-digit row.</p></details>
+<details id="ringPanel"><summary>Ring &amp; colors</summary><div id="ringControls"></div></details>
+<details id="progressPanel"><summary>Progress bars</summary><div id="barControls"></div>
+<p>Add a battery, step goal or day bar from Field placement. Size sets its length.</p></details>
+</aside>
 <aside>
 <div class="row"><h2>Field placement</h2><small>Sample data</small></div>
 <div class="row controls"><select id="element" aria-label="Selected field"></select><button id="remove">Remove</button></div>
@@ -165,13 +204,14 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <input id="clock" type="range" min="0" max="719" step="1">
 <div class="row"><label for="radius">Distance from center</label><output id="distance"></output></div>
 <input id="radius" type="range" min="0" max="100">
-<span>Size in rows</span><div id="sizes"><button>1</button><button>2</button><button>3</button></div>
+<span id="sizeLabel">Size in rows</span><div id="sizes"><button>1</button><button>2</button><button>3</button></div>
 <p id="note" role="status"></p>
 </aside>
 <details open><summary>Dial &amp; hands</summary>
 <div class="row controls"><label for="profileStyle">Style</label><select id="profileStyle"></select></div>
 <div class="row controls"><label for="layout">Layout</label><select id="layout"><option>classic</option><option>plus</option><option>outdoor</option><option>hybrid</option><option>pom</option><option>christmas</option></select>
 <select id="wind" aria-label="Wind units"><option>m/s</option><option>km/h</option><option>mph</option><option>kt</option></select></div>
+<p id="handsHelp" hidden>Digital mode hides hands, the hub and layout dividers.</p>
 <div class="row"><label><input id="minutes" type="checkbox"> Minutes</label><label><input id="fade" type="checkbox"> Adaptive hands</label></div>
 <div class="row controls"><label for="color">Dial</label><input id="color" type="color"><button id="inherit">Auto</button><select id="bg" aria-label="Background image"></select></div>
 <div class="row"><label for="action">Center hold</label><select id="action"><option>picker</option><option>next</option><option>disabled</option></select></div>
@@ -200,6 +240,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </dialog>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><p id="hint"></p><input id="entry" type="text" maxlength="24" autocomplete="off" aria-label="Profile name"><p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">Cancel</button><button id="apply">Apply</button></div></form></dialog>
 <div id="art"><img id="sky" src="resources/MeridianWeather.png" alt=""><img id="symbols" src="resources/MeridianIcons.png" alt=""></div>
+<script src="resources/Dial.js"></script>
 <script>
 const $=s=>document.querySelector(s), dial=$('#dial'), menu=$('#chooser');
 const publishing = null;
@@ -246,6 +287,164 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 function keys(o,allowed){
  check(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k)),'Unexpected configuration fields');
 }
+// Display settings belong to a profile. Its clock remains an ordinary draggable
+// digitalTime field, so the existing Hybrid profile needs no conversion.
+const dialSchema = {"clock": {"mode": ["auto", "digital", "hybrid", "analog"], "arrangement": ["horizontal", "stacked"], "font": ["classic", "bold", "sport", "outline"], "size": ["small", "medium", "large", "xl"], "seconds": ["hidden", "small", "full"], "format": ["watch", "12h", "24h"], "markers": ["auto", "hidden", "classic", "24h"], "hourColor": null, "minuteColor": null, "separatorColor": null}, "sunRing": {"mode": ["off", "daylight", "photography", "astronomical"], "radius": [70, 95, 92], "width": [3, 16, 10], "indicator": ["dot", "line", "off"], "day": "#FFE79A", "gold": "#FF9D37", "blue": "#46B7FF", "civil": "#EE6340", "nautical": "#5364AD", "astro": "#383665", "night": "#253047", "pointer": null}, "bars": {"thickness": [2, 14, 5], "segments": [1, 20, 1], "color": null, "track": null}};
+Object.assign(labels,Dial.labels,Dial.bars);
+const digitIndex=p=>entries(p).findIndex(e=>e.element==='digitalTime');
+function timeMode(p){
+ const mode=p.clock?.mode;
+ return mode&&mode!=='auto'?mode:digitIndex(p)<0?'analog':'hybrid';
+}
+function selectDigits(){
+ index=digitIndex(profile());
+ $('#digitalPanel').open=true;
+ $('#element').value=index;draw();
+}
+$('#selectClock').onclick=selectDigits;
+$('#timeMode').onchange=e=>{
+ const mode=e.target.value,p=profile();
+ if(mode!=='analog'&&digitIndex(p)<0&&list().length>=20){
+   message('Remove one field to make room for the clock.');refresh();return;
+ }
+ mutate(()=>{
+   const old=timeMode(p);
+   if(mode==='analog'){
+     for(let i=list().length-1;i>=0;i--)if(list()[i][0]==='digitalTime')removeAt(i);
+     index=0;
+   }else{
+     if(digitIndex(p)<0){
+       (p.elements??=[]).push({element:'digitalTime',at:mode==='digital'?'12h00':'rightCenter',...mode==='digital'?{radius:0}:{}});
+     }
+     index=digitIndex(p);
+     if(mode==='digital'&&old!=='digital'){
+       moveField(0,0,1);
+       p.clock={font:'bold',size:'xl',...p.clock,arrangement:'horizontal'};
+     }else if(mode==='hybrid'&&old!=='hybrid'){
+       moveField(180,39,1);
+       p.clock={...p.clock,arrangement:'stacked',size:'medium'};
+     }
+   }
+   (p.clock??={}).mode=mode;
+ });
+};
+function changeOption(group,key,value){
+ mutate(()=>{
+   const p=profile();
+   if(group==='clock'&&!p.clock&&digitIndex(p)>=0)p.clock={arrangement:'stacked',size:'medium'};
+   const section=p[group]??={};
+   if(value==null)delete section[key];else section[key]=value;
+ });
+}
+$('#dialMarkers').onchange=e=>changeOption('clock','markers',e.target.value);
+$('#sunMode').onchange=e=>changeOption('sunRing','mode',e.target.value);
+const displayInputs=[];
+function addControls(parent,group,titles){
+ for(const [key,title] of Object.entries(titles)){
+   const spec=dialSchema[group][key];
+   const row=document.createElement('div'),label=document.createElement('label');
+   const choices=Array.isArray(spec)&&typeof spec[0]==='string';
+   const input=document.createElement(choices?'select':'input');
+   input.id=group+'-'+key;label.htmlFor=input.id;label.textContent=title;
+   row.className='row controls';row.append(label,input);
+   if(choices){
+     const names={watch:'Follow watch',xl:'XL','12h':'12-hour','24h':'24-hour'};
+     for(const v of spec)input.add(new Option(names[v]||v[0].toUpperCase()+v.slice(1),v));
+   }else if(Array.isArray(spec)){
+     input.type='number';input.min=spec[0];input.max=spec[1];input.step=1;
+   }else{
+     input.type='color';
+     const auto=document.createElement('button');
+     auto.textContent=spec?'Reset':'Auto';auto.setAttribute('aria-label','Reset '+title);
+     auto.onclick=()=>changeOption(group,key,null);row.append(auto);
+   }
+   input.onchange=()=>{
+     if(!input.checkValidity()||!input.value){refresh();return}
+     changeOption(group,key,input.type==='number'?+input.value:input.value);
+   };
+   displayInputs.push({group,key,input,row});$(parent).append(row);
+ }
+}
+addControls('#clockControls','clock',{arrangement:'Arrangement',font:'Font',size:'Digit size',seconds:'Seconds',format:'Format',hourColor:'Hours',minuteColor:'Minutes',separatorColor:'Separator & seconds'});
+addControls('#ringControls','sunRing',{radius:'Radius (%)',width:'Width (px)',indicator:'Now marker',pointer:'Marker color',day:'Daylight',gold:'Golden hour',blue:'Blue hour',civil:'Civil twilight',nautical:'Nautical',astro:'Astronomical',night:'Night'});
+addControls('#barControls','bars',{thickness:'Height (px)',segments:'Segments',color:'Progress',track:'Track'});
+function showDisplay(p){
+ const style=Dial.settings(p,dialSchema),hasClock=digitIndex(p)>=0;
+ const light=isLight(p.background?.color||watchStyle(p.style).background);
+ $('#timeMode').value=timeMode(p);
+ $('#dialMarkers').value=style.clock.markers;$('#sunMode').value=style.sunRing.mode;
+ $('#selectClock').hidden=$('#digitalPanel').hidden=!hasClock;
+ $('#ringPanel').hidden=!style.ring;
+ $('#sizeCap').hidden=!(style.clock.seconds==='full'&&style.clock.arrangement==='horizontal'&&style.clock.size==='xl');
+ $('#is24').disabled=hasClock&&style.clock.format!=='watch';
+ $('#fade').disabled=style.digital;
+ $('#minutes').disabled=style.markers!=='classic';
+ $('#handsHelp').hidden=!style.digital;
+ for(const {group,key,input,row} of displayInputs){
+   const fallback=key==='track'?(light?'#c5c1b9':'#383c46'):key==='color'?(light?'#ad4123':'#f79450'):(light?'#182b31':'#e2e2e6');
+   input.value=style[group][key]??fallback;
+   if(group==='clock'&&!p.clock)input.value=key==='arrangement'?'stacked':key==='size'?'medium':input.value;
+   if(input.type==='color')row.lastChild.disabled=!p[group]?.[key];
+   if(group==='sunRing'){
+     const mode=style.sunRing.mode;
+     row.hidden=['gold','blue'].includes(key)?mode!=='photography':key==='civil'?mode!=='astronomical':
+       ['nautical','astro'].includes(key)?mode==='daylight':key==='pointer'&&style.sunRing.indicator==='off';
+   }
+ }
+}
+$('#place').replaceChildren(...[...Object.keys(Dial.locations),'Custom','Unavailable'].map(v=>new Option(v,v)));
+const localDate=()=>{
+ const now=new Date();
+ return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+};
+$('#dateSample').value=localDate();
+$('#today').onclick=()=>{$('#dateSample').value=localDate();draw()};
+for(const key of ['device','place','dateSample','latitude','longitude','zone','is24'])$('#'+key).onchange=draw;
+let lastSample;
+function sample(minute,visible){
+ const place=$('#place').value,date=$('#dateSample').value;
+ const custom=place==='Custom';
+ const loc=custom?[$('#latitude').valueAsNumber,$('#longitude').valueAsNumber,$('#zone').valueAsNumber*60]:Dial.locations[place];
+ const day=Dial.solarDay(date,loc),sun=Dial.readings(day,minute);
+ $('#solarSample').hidden=!visible;
+ $('#customPlace').hidden=!custom;
+ $('#zoneLabel').textContent=day?(custom?'UTC offset '+loc[2]/60:loc[2]):'Location or date unavailable';
+ $('#solarStatus').textContent=!day?'--':day.times[minute]==null?'Skipped local hour':sun.lightPhase+' · '+sun.sunElevation;
+ if(lastSample!==day){
+   lastSample=day;
+   $('#jumps').replaceChildren(...Dial.shortcuts(day).map(([m,title])=>{
+     const b=document.createElement('button');b.textContent=title+' '+Dial.hm(m);
+     b.onclick=()=>{$('#time').value=m;draw()};return b;
+   }));
+ }
+ const d=new Date(date+'T12:00Z');
+ if(!isNaN(d))values.date=d.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'}).toUpperCase()+' '+d.getUTCDate();
+ Object.assign(values,sun);
+ if(!day||sun.icon==null)delete icons.nextSun;
+ else icons.nextSun=icons[sun.icon==='U'?'sunrise':'sunset'];
+ return {day,sun};
+}
+function svgPen(){
+ const pen={svg:'',
+   arc(r,a,b,w,c){
+     const length=2*Math.PI*r;
+     this.svg+='<circle r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+length*(b-a)/1440+' '+length+'" transform="rotate('+(90+a/4)+')"/>';
+   },
+   line(x,y,x2,y2,w,c){this.svg+='<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="'+w+'"/>'},
+   dot(x,y,r,c){this.svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'},
+   rect(x,y,w,h,c){this.svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'},
+   text(x,y,text,size,c){this.svg+='<text x="'+x+'" y="'+(y+.34*size)+'" text-anchor="middle" fill="'+c+'" font-family="Arial,sans-serif" font-weight="600" font-size="'+size+'">'+text+'</text>'},
+   glyph(font,w,h,pair,x,y,c){
+     const id='ink'+c.slice(1);
+     if(!this.svg.includes('id="'+id+'"'))this.svg+='<defs><filter id="'+id+'" color-interpolation-filters="sRGB"><feFlood flood-color="'+c+'"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs>';
+     for(let i=0;i<2;i++){
+       this.svg+='<svg x="'+(x+(i-1)*w)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" viewBox="'+(w*Number(pair[i]))+' 0 '+w+' '+h+'" overflow="hidden"><image href="resources/'+font+'.png" width="'+10*w+'" height="'+h+'" filter="url(#'+id+')"/></svg>';
+     }
+   }
+ };
+ return pen;
+}
+
 function validate(raw){
  const c=Array.isArray(raw)?{profiles:raw}:raw;
  keys(c,['profiles','favorites','revision','artwork','centerHold','updateUrl','styles','defaultStyle']);
@@ -288,7 +487,7 @@ function validate(raw){
  const names=new Set();
  const validField=k=>typeof k==='string'&&(own(labels,k)||builtins.has(k)||own(images,k));
  for(const p of c.profiles){
-   keys(p,['name','layout','wind','minutes','adaptiveHands','background','slots','elements','style']);
+   keys(p,['name','layout','wind','minutes','adaptiveHands','background','slots','elements','style','clock','sunRing','bars']);
    check(!own(p,'style')||styleNames.has(p.style),'Unknown profile style');
    check(isName(p.name)&&!names.has(p.name),'Invalid or duplicate profile name');
    names.add(p.name);
@@ -311,6 +510,8 @@ function validate(raw){
          /^(1[012]|[1-9])h[0-5][0-9]$/.test(e.at)&&(!own(e,'radius')||typeof e.radius==='number'&&e.radius>=0&&e.radius<=1)),'Invalid field position');
      }
    }
+   const display=Dial.settings(p,dialSchema);
+   check(display.clock.mode==='auto'||(digitIndex(p)>=0)===(display.clock.mode!=='analog'),'Clock mode and digital time field disagree');
    check(entries(p).length<=20,'Maximum 20 fields per profile');
  }
  if(!own(c,'favorites'))c.favorites=[...names].slice(0,6);
@@ -489,7 +690,7 @@ function pngInfo(uri){
 function updateBudget(keys,unused){
  const data={version:3,revision:config.revision,order:config.profiles.map(p=>p.name),
   favorites:config.favorites.map(n=>config.profiles.findIndex(p=>p.name===n)),
-  centerHold:config.centerHold,settings:config.profiles.map(p=>[p.layout,p.wind||'m/s',p.minutes??true]),profiles:Object.create(null)};
+  centerHold:config.centerHold,settings:config.profiles.map(p=>Dial.encode(p,dialSchema)),profiles:Object.create(null)};
  data.styles=config.styles.map(s=>[s.name,...['background',...optionalColors].map(k=>s[k]?parseInt(s[k].slice(1),16):null),
   s.markers||'baton',s.hands||'skeleton',s.image||null]);
  data.defaultStyle=config.styles.indexOf(watchStyle());
@@ -550,10 +751,22 @@ function moveField(t,r,size){
    removeAt();(p.elements??=[]).unshift(item);index=slotsCount-1;
  }else p.elements[index-slotsCount]=item;
 }
+const deviceRadius=()=>+$('#device').value/2;
 function geometry([id,t,r,n=1]){
  const a=t*Math.PI/360;
  const d=art.has(id)?(n<0?(own(config.artwork||{},id)?pngInfo(art.get(id)).side:118):n*39.52):0;
  const x=Math.sin(a)*r*2.08,y=-Math.cos(a)*r*2.08;
+ const p=profile(),scale=208/deviceRadius();
+ if(id==='digitalTime'&&p.clock){
+   const b=Dial.clockBox(Dial.settings(p,dialSchema).clock);
+   return {x,y,w:b.width*scale,h:b.height*scale};
+ }
+ if(own(Dial.bars,id))return {x,y,w:Dial.barWidth(208,n),h:(p.bars?.thickness||5)*scale};
+ if(own(Dial.labels,id)){
+   const size=[0,22,29,33][n];
+   return {x,y,w:Math.min(deviceRadius()*1.35,measure.measureText(values[id]).width*size/22)*scale,h:(size+5)*scale};
+ }
+ if(id==='date'&&n!==3)return {x,y,w:measure.measureText(values[id]).width*(n>1?1.32:1)*scale,h:(n>1?34:27)*scale};
  if(isPair(id)){
    const tw=measure.measureText(id==='weatherTemp'?values.temperature:values.windSpeed).width;
    if(n===1)return {x,y,w:tw+(id==='windSpeedCompass'?46:34),h:34};
@@ -581,18 +794,29 @@ function draw(){
  document.querySelectorAll('#sizes button').forEach(b=>b.disabled=!id||windStyles.includes(id)||['weather','digitalTime'].includes(id));
  for(const sel of ['#clock','#radius','#remove','#element','#cross'])$(sel).disabled=!id;
  $('#insert').disabled=list().length>=20;
+ $('#sizes').hidden=id==='digitalTime';
+ $('#sizeLabel').textContent=own(Dial.bars,id)?'Bar length':id==='digitalTime'?'Adjust digit size under Digital clock.':own(Dial.labels,id)?'Text size':'Size in rows';
  const p=profile(),look=watchStyle(p.style),color=p.background?.color||look.background,image=p.background?.image||look.image,adaptive=p.adaptiveHands;
  values.windSpeed=({'km/h':18,'mph':11,'kt':10,'m/s':5})[p.wind||'m/s']+' '+(p.wind||'m/s');
  const light=isLight(color),ink=light?'#182b31':'#e2e2e6',muted=light?'#45545a':'#c6ced5';
  const handInk=look.handColor||ink,second=look.secondsColor||(light?'#ad4123':'#f79450');
  const time=+$('#time').value;
- $('#reading').textContent=clock(time).replace('h',':');
+ const opts=Dial.settings(p,dialSchema),radius=deviceRadius(),scale=208/radius;
+ $('#face').style.maxWidth=(2*radius+16)+'px';
+ $('#reading').textContent=Dial.hm(time);
+ $('#cross').disabled=!id||opts.digital;
+ const {day,sun}=sample(time,opts.ring||list().some(([key])=>own(Dial.labels,key)||['sunrise','sunset','nextSun'].includes(key)));
  const boxes=list().map(geometry);
+ const pen=svgPen();
+ Dial.rim(pen,opts,radius,day,time,ink,muted,color);
+ const inset=208*Dial.inset(opts,radius);
  let svg='<circle r="211" fill="#22252a" stroke="#65666c"/><circle r="208" fill="'+color+'"/>';
  if(image)svg+='<defs><clipPath id="crop"><circle r="208"/></clipPath></defs><image x="-208" y="-208" width="416" height="416" preserveAspectRatio="xMidYMid slice" clip-path="url(#crop)" href="'+art.get(image)+'"/>';
  const plain=['classic','plus','christmas'].includes(p.layout);
- if(!plain)svg+='<path d="M0 -162V162M-162 0H'+(p.layout==='pom'?0:162)+'" stroke="'+(light?'#b4a893':'#44444a')+'"/>';
- for(let k=0;k<60;k++){
+ svg+='<g transform="scale('+scale+')">'+pen.svg+'</g>';
+ if(!plain&&!opts.digital)svg+='<path d="M0 -162V162M-162 0H'+(p.layout==='pom'?0:162)+'" stroke="'+(light?'#b4a893':'#44444a')+'"/>';
+ if(opts.markers==='classic')svg+='<g transform="scale('+(1-inset/208)+')">';
+ for(let k=0;opts.markers==='classic'&&k<60;k++){
    if(k%5&&p.minutes===false)continue;
    const tick=look.markerColor||(p.layout==='christmas'&&k%15?(k%10?'#55bf94':'#eb5152'):p.layout==='pom'&&!light?'#fff':ink);
    const slim=look.markers==='slim',cardinal=k%15===0;
@@ -605,14 +829,22 @@ function draw(){
    }
    svg+='</g>';
  }
+ if(opts.markers==='classic')svg+='</g>';
  if(guides&&id)svg+='<g stroke="#ec9a52" opacity=".58" fill="none" stroke-dasharray="3 5"><circle r="'+r*2.08+'"/><path d="M0 0V-198" transform="rotate('+t/2+')"/></g>';
  const warnings=new Set();
  const base=svg;svg='';
 
  list().forEach(([key,position,dist,size=1],j)=>{
    const {x,y,w,h}=boxes[j],selected=j===index && guides;
-   if(Math.hypot(Math.abs(x)+w/2,Math.abs(y)+h/2)>174)warnings.add('Near the hour markers');
-   if(Math.abs(x)<w/2+12 && Math.abs(y)<h/2+12)warnings.add('Touches the center');
+   const outer=Math.hypot(Math.abs(x)+w/2,Math.abs(y)+h/2);
+   if(outer>208)warnings.add('Outside the dial');
+   if(opts.ring&&outer>208*opts.sunRing.radius/100-opts.sunRing.width*scale/2)warnings.add('Touches the sun ring');
+   if(opts.markers==='classic'&&outer>174-inset)warnings.add('Near the hour markers');
+   if(opts.markers==='24h')for(let k=0;k<8;k++){
+     const a=k*Math.PI/4,d=.91*208-inset;
+     if(Math.abs(x-d*Math.sin(a))<w/2+11*scale&&Math.abs(y+d*Math.cos(a))<h/2+11*scale)warnings.add('Touches a 24-hour label');
+   }
+   if(!opts.digital&&Math.abs(x)<w/2+12 && Math.abs(y)<h/2+12)warnings.add('Touches the center');
    if(boxes.slice(0,j).some(b=>Math.abs(x-b.x)<(w+b.w)/2 && Math.abs(y-b.y)<(h+b.h)/2))warnings.add('Fields overlap');
    svg+='<g transform="translate('+x+' '+y+')" text-anchor="middle" fill="'+ink+'" font-family="Arial,sans-serif">';
    if(selected)svg+='<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="10" stroke="#f4ab62" fill="#fda862" fill-opacity=".08"/>';
@@ -620,8 +852,25 @@ function draw(){
      svg+='<image x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" href="'+art.get(key)+'"/></g>';
      return;
    }
+   if((key==='digitalTime'&&p.clock)||own(Dial.bars,key)||own(Dial.labels,key)){
+     const layer=svgPen();
+     if(key==='digitalTime')Dial.clock(layer,opts.clock,0,0,time,34,$('#is24').checked,ink);
+     else if(own(Dial.bars,key)){
+       const ratio={batteryBar:.82,stepsBar:.8432,dayBar:time/1440}[key];
+       Dial.bar(layer,opts,0,0,radius,size,ratio,light?'#ad4123':'#f79450',light);
+     }else{
+       const tone=key==='photoLight'?Dial.photoColor(opts,sun,ink,light):ink;
+       const font=[0,22,29,33][size];
+       const fs=measure.measureText(values[key]).width*font/22>radius*1.35?22:font;
+       layer.text(0,0,values[key],fs,tone);
+     }
+     svg+='<g transform="scale('+scale+')">'+layer.svg+'</g></g>';return;
+   }
+   if(key==='date'&&size!==3){
+     svg+='<text y="'+(size===1?7:10)+'" font-size="'+(size===1?22:28)+'" transform="scale('+scale+')">'+values.date+'</text></g>';return;
+   }
    if(key==='digitalTime'){
-     const parts=$('#reading').textContent.padStart(5,'0').split(':');
+     const h=Math.floor(time/60),parts=[String($('#is24').checked?h:h%12||12).padStart(2,'0'),String(time%60).padStart(2,'0')];
      svg+='<text font-size="78" y="-17">'+parts[0]+'</text><text font-size="78" y="71">'+parts[1]+'</text></g>';return;
    }
    if(isPair(key)||windStyles.includes(key)||key==='weather'){
@@ -666,9 +915,9 @@ function draw(){
    hands+='</g>';
  }
  const sweep=plain?'':'<path d="M0 29V-177" transform="rotate(204)" stroke="'+second+'" stroke-width="2"/>';
- dial.innerHTML=base+(adaptive?hands+svg:svg+hands)+'<circle r="8" fill="'+handInk+'"/>'+sweep+'<circle r="'+(plain?3:6)+'" fill="'+(plain?color:second)+'"/>';
+ dial.innerHTML=opts.digital?base+svg:base+(adaptive?hands+svg:svg+hands)+'<circle r="8" fill="'+handInk+'"/>'+sweep+'<circle r="'+(plain?3:6)+'" fill="'+(plain?color:second)+'"/>';
  $('#note').className=warnings.size?'warn':'';
- $('#note').textContent=warnings.size?[...warnings].join(' · '):'Clear of other fields and hour markers at sample sizes.';
+ $('#note').textContent=warnings.size?[...warnings].join(' · '):'Clear at the selected preview size.';
 }
 function focusProfile(i){
  active=i;index=0;message('');refresh();
@@ -762,7 +1011,7 @@ $('#deleteStyle').onclick=()=>ask('Delete '+config.defaultStyle+'?','Profiles pi
 function refresh(){
  const p=profile(),bg=p.background||{};
  art=new Map([...builtins,...Object.entries(config.artwork||{})]);
- options();renderRoster();showStyles(p);
+ options();renderRoster();showStyles(p);showDisplay(p);
  $('#name').textContent=p.name+(p.style?' · pinned to '+p.style:'');
  $('#color').value=bg.color||watchStyle(p.style).background;$('#bg').value=bg.image||'';
  $('#inherit').setAttribute('aria-pressed',!bg.color);
@@ -819,11 +1068,19 @@ $('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved config
  $('#status').textContent='Loaded v'+config.revision;message('');refresh();
 });
 const addField=element=>mutate(()=>{
- (profile().elements??=[]).push({element,at:'1h30',radius:.54,size:art.has(element)||isPair(element)?2:1});
+ const p=profile();
+ if(element==='digitalTime'&&timeMode(p)==='analog'){
+   p.clock={arrangement:'stacked',size:'medium',...p.clock,mode:'hybrid'};
+ }
+ (p.elements??=[]).push({element,at:element==='digitalTime'?'3h00':own(Dial.bars,element)?'6h00':'1h30',
+   radius:element==='digitalTime'?.39:.54,size:art.has(element)||isPair(element)?2:1});
  index=list().length-1;
 });
 $('#insert').onclick=()=>addField($('#add').value);
-$('#remove').onclick=()=>mutate(()=>{removeAt();index=0});
+$('#remove').onclick=()=>mutate(()=>{
+ const p=profile(),clock=field()[0]==='digitalTime';removeAt();index=0;
+ if(clock&&p.clock&&digitIndex(p)<0)p.clock.mode='analog';
+});
 $('#color').oninput=e=>mutate(()=>{(profile().background??={}).color=e.target.value});
 $('#inherit').onclick=()=>mutate(()=>{if(profile().background)delete profile().background.color});
 $('#bg').onchange=e=>mutate(()=>{
@@ -1061,7 +1318,7 @@ dial.onpointerdown=e=>{
    const action=$('#action').value;
    if(action==='picker')openPicker();
    if(action==='next'){focusProfile((active+1)%config.profiles.length)}
- },520);return}
+ },520)}
  const j=list().map(geometry).findIndex(b=>Math.abs(x-b.x)<b.w/2+5&&Math.abs(y-b.y)<b.h/2+5);
  if(j>=0){drag=index=j;draw();$('#element').value=j}
 };

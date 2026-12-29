@@ -1,5 +1,5 @@
 {
-  "revision": 5,
+  "revision": 6,
   "defaultStyle": "Black",
   "styles": [
     {
@@ -177,6 +177,173 @@
         "rightBelow": "stress",
         "bottom": "battery"
       }
+    },
+    {
+      "name": "Digital",
+      "layout": "classic",
+      "minutes": false,
+      "clock": {
+        "mode": "digital",
+        "font": "sport",
+        "size": "xl",
+        "seconds": "small",
+        "hourColor": "#51C8FF"
+      },
+      "bars": {
+        "segments": 6,
+        "thickness": 5,
+        "color": "#51C8FF"
+      },
+      "elements": [
+        {
+          "element": "digitalTime",
+          "at": "12h00",
+          "radius": 0,
+          "size": 1
+        },
+        {
+          "element": "date",
+          "at": "12h00",
+          "radius": 0.67,
+          "size": 2
+        },
+        {
+          "element": "stepsBar",
+          "at": "12h00",
+          "radius": 0.29,
+          "size": 3
+        },
+        {
+          "element": "batteryBar",
+          "at": "6h00",
+          "radius": 0.29,
+          "size": 3
+        },
+        {
+          "element": "steps",
+          "at": "10h45",
+          "radius": 0.62,
+          "size": 1
+        },
+        {
+          "element": "heartRate",
+          "at": "1h15",
+          "radius": 0.62,
+          "size": 1
+        },
+        {
+          "element": "battery",
+          "at": "7h15",
+          "radius": 0.62,
+          "size": 1
+        },
+        {
+          "element": "notifications",
+          "at": "4h45",
+          "radius": 0.62,
+          "size": 1
+        },
+        {
+          "element": "weatherTemp",
+          "at": "6h00",
+          "radius": 0.68,
+          "size": 1
+        }
+      ]
+    },
+    {
+      "name": "Photographer",
+      "layout": "classic",
+      "minutes": false,
+      "style": "Black",
+      "clock": {
+        "mode": "digital",
+        "font": "bold",
+        "size": "xl",
+        "hourColor": "#FFB35A"
+      },
+      "sunRing": {
+        "mode": "photography"
+      },
+      "elements": [
+        {
+          "element": "digitalTime",
+          "at": "12h00",
+          "radius": 0,
+          "size": 1
+        },
+        {
+          "element": "date",
+          "at": "12h00",
+          "radius": 0.55,
+          "size": 1
+        },
+        {
+          "element": "sunrise",
+          "at": "10h45",
+          "radius": 0.43,
+          "size": 1
+        },
+        {
+          "element": "sunset",
+          "at": "1h15",
+          "radius": 0.43,
+          "size": 1
+        },
+        {
+          "element": "photoLight",
+          "at": "6h00",
+          "radius": 0.37,
+          "size": 1
+        },
+        {
+          "element": "photoCountdown",
+          "at": "6h00",
+          "radius": 0.54,
+          "size": 2
+        }
+      ]
+    },
+    {
+      "name": "Solar Analog",
+      "layout": "classic",
+      "minutes": false,
+      "adaptiveHands": true,
+      "clock": {
+        "mode": "analog",
+        "markers": "classic"
+      },
+      "sunRing": {
+        "mode": "astronomical",
+        "width": 8,
+        "radius": 94
+      },
+      "elements": [
+        {
+          "element": "date",
+          "at": "12h00",
+          "radius": 0.45,
+          "size": 1
+        },
+        {
+          "element": "sunElevation",
+          "at": "9h00",
+          "radius": 0.41,
+          "size": 1
+        },
+        {
+          "element": "sunAzimuth",
+          "at": "3h00",
+          "radius": 0.41,
+          "size": 1
+        },
+        {
+          "element": "nextSun",
+          "at": "6h00",
+          "radius": 0.42,
+          "size": 1
+        }
+      ]
     }
   ],
   "artwork": {
