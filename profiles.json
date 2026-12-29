@@ -1,5 +1,5 @@
 {
-  "revision": 7,
+  "revision": 8,
   "defaultStyle": "Black",
   "styles": [
     {
@@ -385,9 +385,15 @@
           "size": 1
         },
         {
-          "element": "hourlyForecast",
-          "at": "6h00",
-          "radius": 0.34,
+          "element": "heartRate",
+          "at": "7h18",
+          "radius": 0.44,
+          "size": 1
+        },
+        {
+          "element": "steps",
+          "at": "4h42",
+          "radius": 0.44,
           "size": 1
         },
         {

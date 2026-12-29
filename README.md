@@ -35,10 +35,10 @@ Meridian watch app over USB once before downloading these profiles. Older
 builds reject the extended settings and keep the previous collection.
 
 **Outdoors+** keeps Photographer's digital clock and 24-hour sun ring. The
-date, current conditions, temperature and wind sit above the clock. The
-next hourly forecast, notifications and battery sit below it. The ring
-shows the light changes without separate sunrise or golden hour labels.
-Revision 7 leaves the six quick picks unchanged.
+date, current conditions, temperature and wind sit above the clock. Heart
+rate and steps sit directly below it, with notifications and battery on the
+bottom row. The ring shows light changes without separate sunrise or golden
+hour labels. The six quick picks are unchanged.
 
 Choose **Copy** on Photographer to experiment. Under **Time & light** choose
 Analog, Digital or Hybrid. Digital centers a horizontal clock and hides the
@@ -132,7 +132,7 @@ Install the updated watch app before downloading profiles using combined fields.
 with its local 24-hour time, sky icon and temperature. Missing predictions
 show `--:-- ? --`. Use **Sample forecast** to change the preview independently
 of current conditions. Install a watch build with hourly forecast support
-over USB once before downloading revision 7.
+over USB once before downloading a profile that uses this field.
 
 ## Watch styles
 
