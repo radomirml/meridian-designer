@@ -81,8 +81,11 @@ summary{font-size:14px;font-weight:600;color:inherit}
 #artList{list-style:none;padding:0;margin:0}
 #artList li{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #artList img{width:48px;height:48px;object-fit:contain;background:#101318;border-radius:8px;padding:3px}
+#artList img.dim{background:#000;filter:brightness(4)}
 #artList .row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 #artList small{display:block}
+#artList a{color:inherit;text-underline-offset:3px}
+#artList a:hover{color:var(--amber)}
 #artList button,#purge{padding:6px 9px;font-size:13px}
 #artList .actions{margin-top:8px;gap:6px}
 #artList .removeUse{margin-top:6px;font-size:13px}
@@ -167,6 +170,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row"><label><input id="guides" type="checkbox" checked> Guides</label><button id="cross">Test overlap</button></div>
 <div class="row controls" id="sampleSky"><label for="skyCondition">Sample weather</label>
 <select id="skyCondition"><option>Clear</option><option>Partly cloudy</option><option selected>Cloudy</option><option>Rain</option><option>Snow</option><option>Thunderstorms</option><option>Fog</option><option>Windy</option><option>Unavailable</option></select></div>
+<div class="row controls" id="sampleForecast" hidden><label for="forecastCondition">Sample forecast</label><select id="forecastCondition"></select></div>
 <p>Drag a field to move it. Hold 12 for styles or the center for profiles.</p>
 </div>
 <details id="stylePanel">
@@ -217,7 +221,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row"><label for="action">Center hold</label><select id="action"><option>picker</option><option>next</option><option>disabled</option></select></div>
 </details>
 <details id="artPanel" open><summary>Artwork <small id="artCount"></small></summary>
-<p>Saving keeps the full library. Only uploads used by profiles or styles go into the watch update.</p>
+<p>Click a filename to download its original PNG. Only artwork used by profiles or styles goes into the watch update.</p>
 <progress id="artBudget" max="49152" aria-label="Estimated image storage" style="width:100%;accent-color:var(--amber)"></progress>
 <p id="artUsage"></p>
 <input id="file" type="file" accept="image/png" aria-label="Upload PNG artwork"><p id="fileNote" role="status"></p>
@@ -260,7 +264,7 @@ nextSun:'<path d="M-10 5h20M-6 9h12M-7 5a7 7 0 0 1 14 0M0-12v7m-3-3 3 3 3-3" str
 const metrics = {"calories": ["C", "Calories", "1760"], "floors": ["F", "Floors climbed", "12"], "distance": ["K", "Distance", "6.2 km"], "stepGoal": ["G", "Step goal", "10000"], "activeMinutes": ["A", "Intensity minutes", "32m"], "recovery": ["R", "Recovery time", "8h"], "stress": ["T", "Stress", "26"], "respiration": ["L", "Respiration", "14"], "humidity": ["I", "Humidity", "62%"], "rainChance": ["P", "Precipitation chance", "20%"], "uvIndex": ["V", "UV index", "3.5"], "feelsLike": ["E", "Feels like", "16°"], "pressure": ["Q", "Weather pressure", "1016"]};
 const windPairs={windSpeedArrow:'windArrow',windSpeedOutline:'windDirection',windSpeedCompass:'windCompass'};
 const isPair=id=>id==='weatherTemp'||Object.hasOwn(windPairs,id);
-Object.assign(labels,{weatherTemp:'Weather + temperature',windSpeedArrow:'Wind speed + direction',
+Object.assign(labels,{weatherTemp:'Weather + temperature',hourlyForecast:'Hourly forecast · time, sky and temperature',windSpeedArrow:'Wind speed + direction',
  windSpeedOutline:'Wind speed + outline',windSpeedCompass:'Wind speed + compass',weather:'Weather',windSpeed:'Wind speed',windArrow:'Wind direction · line',sunrise:'Sunrise',sunset:'Sunset',digitalTime:'Digital time'});
 const windStyles=['windDirection','windArrow','windCompass'];
 Object.assign(labels,{windDirection:'Wind direction · outline',windCompass:'Wind direction · letters'});
@@ -546,11 +550,29 @@ function options(){
 }
 const draftKey='meridian:'+location.pathname;
 let previous=[],latest=seed.revision??1;
-const snapshot=()=>JSON.stringify([config,active,index]);
 function checkpoint(){
- const s=snapshot();
- if(previous.at(-1)!==s)previous.push(s);
- while(previous.length>1&&(previous.length>24||previous.reduce((a,b)=>a+b.length,0)>5000000))previous.shift();
+ // Keep references to immutable PNG strings. A field move must not copy
+ // the entire artwork library or count it against the undo limit twice.
+ const keys=config.artwork&&Object.keys(config.artwork);
+ const state=JSON.stringify([{...config,artwork:keys},active,index]);
+ const images=Object.values(config.artwork||{}),last=previous.at(-1);
+ if(last?.state===state&&images.every((uri,i)=>last.images[i]===uri))return;
+ previous.push({state,images});
+ const seen=new Set();
+ let size=0;
+ for(let i=previous.length-1;i>=0;i--){
+   const entry=previous[i];
+   size+=entry.state.length;
+   for(const uri of entry.images)if(!seen.has(uri)){seen.add(uri);size+=uri.length}
+   if(i<previous.length-24||size>5000000){
+     previous.splice(0,Math.min(i+1,previous.length-1));break;
+   }
+ }
+}
+function restoreCheckpoint(){
+ const {state,images}=previous.pop();
+ [config,active,index]=JSON.parse(state);
+ if(config.artwork)config.artwork=Object.fromEntries(config.artwork.map((k,i)=>[k,images[i]]));
 }
 function message(text){
  const m=$('#message');m.textContent=text;m.hidden=!text;
@@ -597,6 +619,21 @@ function removeUploads(collection,keys,keepInLibrary){
  }
  if(collection.artwork&&!Object.keys(collection.artwork).length)delete collection.artwork;
 }
+// Dark line art loses contrast when reduced to a thumbnail. Brighten only
+// the library thumbnail, leaving the dial and the downloadable PNG intact.
+function showThumbnail(){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=42;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ ctx.drawImage(this,0,0,42,42);
+ const pixels=ctx.getImageData(0,0,42,42).data;
+ for(let i=0;i<pixels.length;i+=4){
+   if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>63)return;
+ }
+ this.classList.add('dim');
+ this.title='Brightened thumbnail';
+}
 function showArtwork(uses,uploads,unused){
  const gallery=$('#artList'),full=entries(profile()).length>=20;
  $('#artCount').textContent=art.size+' images';
@@ -615,12 +652,25 @@ function showArtwork(uses,uploads,unused){
    const name=own(labels,key)?labels[key]:key+'.png';
    const item=document.createElement('li');item.dataset.key=key;
    const header=document.createElement('div');header.className='row';
-   const image=new Image();image.alt='';image.src=art.get(key);
+   const image=new Image();image.alt='';
+   if(uploaded)image.onload=showThumbnail;
+   image.src=art.get(key);
    const info=document.createElement('div'),detail=document.createElement('small');
    const origin=uploaded?(pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB':'Local file';
    detail.textContent=uploaded&&!refs.length?'Library only':origin+' · '+(refs.length?refs.length+(refs.length===1?' use':' uses'):'Unused');
-   info.append(name,detail);header.append(image,info);item.append(header);
+   const file=document.createElement('a');
+   file.textContent=name;file.href=image.src;file.download=key+'.png';
+   file.setAttribute('aria-label','Download original '+key+'.png');
+   info.append(file,detail);header.append(image,info);item.append(header);
    const actions=document.createElement('div');actions.className='actions';
+   const bg=document.createElement('button');bg.textContent='Background';
+   bg.setAttribute('aria-label','Use '+name+' as background for '+profile().name);
+   bg.disabled=profile().background?.image===key;
+   bg.onclick=()=>{
+     mutate(()=>{(profile().background??={}).image=key});
+     $('#face').scrollIntoView({block:'nearest'});
+   };
+   actions.append(bg);
    const add=document.createElement('button');add.textContent='Add field';
    add.setAttribute('aria-label','Add '+name+' to '+profile().name);
    add.disabled=full;
@@ -752,6 +802,7 @@ function moveField(t,r,size){
  }else p.elements[index-slotsCount]=item;
 }
 const deviceRadius=()=>+$('#device').value/2;
+let hourly;
 function geometry([id,t,r,n=1]){
  const a=t*Math.PI/360;
  const d=art.has(id)?(n<0?(own(config.artwork||{},id)?pngInfo(art.get(id)).side:118):n*39.52):0;
@@ -762,6 +813,7 @@ function geometry([id,t,r,n=1]){
    return {x,y,w:b.width*scale,h:b.height*scale};
  }
  if(own(Dial.bars,id))return {x,y,w:Dial.barWidth(208,n),h:(p.bars?.thickness||5)*scale};
+ if(id==='hourlyForecast')return {x,y,w:hourly.width*scale,h:34*scale};
  if(own(Dial.labels,id)){
    const size=[0,22,29,33][n];
    return {x,y,w:Math.min(deviceRadius()*1.35,measure.measureText(values[id]).width*size/22)*scale,h:(size+5)*scale};
@@ -769,7 +821,7 @@ function geometry([id,t,r,n=1]){
  if(id==='date'&&n!==3)return {x,y,w:measure.measureText(values[id]).width*(n>1?1.32:1)*scale,h:(n>1?34:27)*scale};
  if(isPair(id)){
    const tw=measure.measureText(id==='weatherTemp'?values.temperature:values.windSpeed).width;
-   if(n===1)return {x,y,w:tw+(id==='windSpeedCompass'?46:34),h:34};
+   if(n===1)return {x,y,w:(tw+(id==='windSpeedCompass'?46:34))*scale,h:34*scale};
    if(n===2)return {x,y,w:Math.max(48,tw*1.25+4),h:78};
    return {x,y,w:112,h:112};
  }
@@ -785,17 +837,18 @@ function draw(){
  $('#clock').value=t;$('#radius').value=r;$('#angle').textContent=clock(Math.round(t)%720);$('#distance').textContent=Math.round(r)+'%';
  [...$('#sizes').children].forEach((b,j)=>b.setAttribute('aria-pressed',j+1===(n<0?3:n)));
  $('#sampleSky').hidden=!list().some(([key])=>key==='weather'||key==='weatherTemp');
+ $('#sampleForecast').hidden=!list().some(([key])=>key==='hourlyForecast');
  const option=combineOption(id);
  $('#combine').hidden=!option;
  if(option)$('#combine').textContent=option.label;
  const direction=windPairs[id]??id;
  $('#windStyleRow').hidden=!windStyles.includes(direction);
  if(windStyles.includes(direction))$('#windStyle').value=direction;
- document.querySelectorAll('#sizes button').forEach(b=>b.disabled=!id||windStyles.includes(id)||['weather','digitalTime'].includes(id));
+ document.querySelectorAll('#sizes button').forEach(b=>b.disabled=!id||windStyles.includes(id)||['weather','digitalTime','hourlyForecast'].includes(id));
  for(const sel of ['#clock','#radius','#remove','#element','#cross'])$(sel).disabled=!id;
  $('#insert').disabled=list().length>=20;
- $('#sizes').hidden=id==='digitalTime';
- $('#sizeLabel').textContent=own(Dial.bars,id)?'Bar length':id==='digitalTime'?'Adjust digit size under Digital clock.':own(Dial.labels,id)?'Text size':'Size in rows';
+ $('#sizes').hidden=id==='digitalTime'||id==='hourlyForecast';
+ $('#sizeLabel').textContent=own(Dial.bars,id)?'Bar length':id==='digitalTime'?'Adjust digit size under Digital clock.':id==='hourlyForecast'?'Next hourly forecast in local time.':own(Dial.labels,id)?'Text size':'Size in rows';
  const p=profile(),look=watchStyle(p.style),color=p.background?.color||look.background,image=p.background?.image||look.image,adaptive=p.adaptiveHands;
  values.windSpeed=({'km/h':18,'mph':11,'kt':10,'m/s':5})[p.wind||'m/s']+' '+(p.wind||'m/s');
  const light=isLight(color),ink=light?'#182b31':'#e2e2e6',muted=light?'#45545a':'#c6ced5';
@@ -806,6 +859,7 @@ function draw(){
  $('#reading').textContent=Dial.hm(time);
  $('#cross').disabled=!id||opts.digital;
  const {day,sun}=sample(time,opts.ring||list().some(([key])=>own(Dial.labels,key)||['sunrise','sunset','nextSun'].includes(key)));
+ hourly=Dial.hourlySample(day,time,$('#forecastCondition').selectedIndex,t=>measure.measureText(t).width);
  const boxes=list().map(geometry);
  const pen=svgPen();
  const hourMarks=Dial.rim(pen,opts,radius,day,time,ink,muted,color);
@@ -873,18 +927,20 @@ function draw(){
      const h=Math.floor(time/60),parts=[String($('#is24').checked?h:h%12||12).padStart(2,'0'),String(time%60).padStart(2,'0')];
      svg+='<text font-size="78" y="-17">'+parts[0]+'</text><text font-size="78" y="71">'+parts[1]+'</text></g>';return;
    }
-   if(isPair(key)||windStyles.includes(key)||key==='weather'){
-     const sky=key==='weather'||key==='weatherTemp',combined=isPair(key);
-     const symbol=windPairs[key]??key,compact=combined&&size===1;
-     const text=sky?values.temperature:values.windSpeed;
+   if(isPair(key)||windStyles.includes(key)||key==='weather'||key==='hourlyForecast'){
+     const future=key==='hourlyForecast',sky=key==='weather'||key==='weatherTemp'||future,combined=isPair(key);
+     const symbol=windPairs[key]??key,compact=future||combined&&size===1;
+     const text=future?hourly.temperature:sky?values.temperature:values.windSpeed;
      const iw=sky?28:symbol==='windCompass'?measure.measureText('NW').width:26;
-     const ix=compact?-(measure.measureText(text).width+5)/2:0;
+     const ix=future?hourly.iconX:compact?-(measure.measureText(text).width+5)/2:0;
      const iy=combined&&size>1?(size===2?-19:-21):0;
+     if(compact)svg+='<g transform="scale('+scale+')">';
+     if(future)svg+='<text x="'+hourly.timeX+'" y="7" font-size="22" fill="'+muted+'">'+hourly.time+'</text>';
      if(combined&&size===3)svg+='<circle r="56" fill="none" stroke="'+muted+'"/>';
      svg+='<g transform="translate('+ix+' '+iy+')">';
      if(sky){
-       const side=compact?28:44;
-       svg+='<svg x="'+(-side/2)+'" y="'+(-side/2)+'" width="'+side+'" height="'+side+'" viewBox="'+($('#skyCondition').selectedIndex*44)+' 0 44 44" overflow="hidden"><image href="'+$('#sky').src+'" width="396" height="44" style="filter:brightness('+(light?.34:.78)+')"/></svg>';
+       const side=compact?28:44,condition=future?hourly.condition:$('#skyCondition').selectedIndex;
+       svg+='<svg x="'+(-side/2)+'" y="'+(-side/2)+'" width="'+side+'" height="'+side+'" viewBox="'+(condition*44)+' 0 44 44" overflow="hidden"><image href="'+$('#sky').src+'" width="396" height="44" style="filter:brightness('+(light?.34:.78)+')"/></svg>';
      }else if(symbol==='windCompass'){
        svg+='<text y="7" font-size="22" fill="'+muted+'">NW</text>';
      }else{
@@ -892,7 +948,8 @@ function draw(){
        svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
      }
      svg+='</g>';
-     if(combined)svg+='<text x="'+(compact?(iw+5)/2:0)+'" y="'+(compact?7:size===3&&!sky?26:30)+'" font-size="'+(compact?22:28)+'">'+text+'</text>';
+     if(compact)svg+='<text x="'+(future?hourly.tempX:(iw+5)/2)+'" y="7" font-size="22">'+text+'</text></g>';
+     else if(combined)svg+='<text y="'+(size===3&&!sky?26:30)+'" font-size="28">'+text+'</text>';
      svg+='</g>';return;
    }
    if(size===3)svg+='<circle r="56" fill="none" stroke="'+muted+'"/>';
@@ -1060,7 +1117,7 @@ for(const [id,delta] of [['up',-1],['down',1]])$('#'+id).onclick=()=>mutate(()=>
 });
 $('#undo').onclick=()=>{
  if(!previous.length)return;
- [config,active,index]=JSON.parse(previous.pop());message('');saveDraft();refresh();
+ restoreCheckpoint();message('');saveDraft();refresh();
 };
 $('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved configuration.',null,()=>{
  checkpoint();config=structuredClone(baseline);active=index=0;
@@ -1097,6 +1154,9 @@ $('#revision').onchange=e=>{
  checkpoint();config.revision=value;saveDraft();refresh();
 };
 $('#skyCondition').onchange=draw;
+$('#forecastCondition').innerHTML=$('#skyCondition').innerHTML;
+$('#forecastCondition').selectedIndex=3;
+$('#forecastCondition').onchange=draw;
 $('#time').oninput=draw;
 $('#cross').onclick=()=>{$('#time').value=540+Math.round(field()[1]/12)%60;draw()};
 async function checkImage(uri){

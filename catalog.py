@@ -23,7 +23,7 @@ for side, sign in [('left',-1), ('right',1)]:
                       ('Below',.43,.15), ('Lower',.43,.36), ('Bottom',.35,.55)]:
         slots[side+row] = (sign*x,y)
 standard = {'weather','temperature','windDirection','windArrow','windCompass','windSpeed','date','steps',
-            'weatherTemp','windSpeedArrow','windSpeedOutline','windSpeedCompass',
+            'weatherTemp','hourlyForecast','windSpeedArrow','windSpeedOutline','windSpeedCompass',
             'heartRate','notifications','battery','nextSun','sunrise','sunset',
             'digitalTime','lightPhase','nextLight','lightRemaining','goldenWindow',
             'sunElevation','sunAzimuth','untilSunset','photoLight','photoCountdown',

@@ -34,6 +34,12 @@ six-name quick picker, unstar an existing favorite first. Install the updated
 Meridian watch app over USB once before downloading these profiles. Older
 builds reject the extended settings and keep the previous collection.
 
+**Outdoors+** keeps Photographer's digital clock and 24-hour sun ring. The
+date, current conditions, temperature and wind sit above the clock. The
+next hourly forecast, notifications and battery sit below it. The ring
+shows the light changes without separate sunrise or golden hour labels.
+Revision 7 leaves the six quick picks unchanged.
+
 Choose **Copy** on Photographer to experiment. Under **Time & light** choose
 Analog, Digital or Hybrid. Digital centers a horizontal clock and hides the
 hands, hub and dividers. Hybrid places a stacked clock to the right of the
@@ -84,6 +90,11 @@ Terrain, cloud and atmospheric conditions affect the light you see.
 ## Artwork library
 
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
+The library includes twelve subtle line backgrounds for dark dials. Select
+**Background** to apply one to the current profile, or click a filename to
+download the original 454 × 454 PNG. Unused backgrounds stay in the library
+and take no space on the watch.
+
 Upload a PNG, then choose **Save to GitHub** to keep it in the public library.
 The editable file can hold up to 8 MB, including unused seasonal artwork.
 Pom and Reindeer work like any other uploaded PNG. **Replace** changes
@@ -116,6 +127,12 @@ directly. The first size puts the icon beside the value, the second stacks them,
 and the third adds a ring. Choose **Direction** to switch between an arrow,
 an outline and compass letters. **Sample weather** only affects the preview.
 Install the updated watch app before downloading profiles using combined fields.
+
+**Hourly forecast** shows the next available prediction within 60 minutes
+with its local 24-hour time, sky icon and temperature. Missing predictions
+show `--:-- ? --`. Use **Sample forecast** to change the preview independently
+of current conditions. Install a watch build with hourly forecast support
+over USB once before downloading revision 7.
 
 ## Watch styles
 

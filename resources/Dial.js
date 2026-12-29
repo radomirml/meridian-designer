@@ -109,7 +109,19 @@ function solarDay(date,location){
  const arcs=events.filter(e=>e.today);
  const rise=arcs.find(e=>e.horizon===1)?.m, set=arcs.find(e=>e.horizon===-1)?.m;
  lastKey=key;
- return lastDay={arcs,events,initial,rise,set,times,lat,lon};
+ return lastDay={arcs,events,initial,rise,set,times,lat,lon,wall};
+}
+// Preview the next local hour, including clock changes and midnight.
+function hourlySample(day,minute,condition,widthOf){
+ const remaining=60-minute%60;
+ const t=day?.times[minute];
+ const next=t==null?minute+remaining:day.wall(t+remaining);
+ const missing=condition===8;
+ const time=missing?'--:--':hm(next%1440),temperature=missing?'--':'16°';
+ const left=widthOf(time),right=widthOf(temperature);
+ // A 28px icon with a six-pixel gap on each side.
+ return {time,condition,temperature,width:left+40+right,
+   timeX:-(40+right)/2,iconX:(left-right)/2,tempX:(40+left)/2};
 }
 function readings(day,minute){
  const values=Object.fromEntries(Object.keys(labels).map(k=>[k,'--']));
@@ -235,5 +247,5 @@ function bar(pen,opts,x,y,r,size,ratio,accent,light){
    if(ratio*segments>i)pen.rect(px,y-thickness/2,round(w*Math.min(1,ratio*segments-i)),thickness,color||accent);
  }
 }
-return {labels,bars,locations,settings,encode,solarDay,position,readings,shortcuts,hm,inset,rim,photoColor,clockBox,clock,barWidth,bar};
+return {labels,bars,locations,settings,encode,solarDay,position,readings,hourlySample,shortcuts,hm,inset,rim,photoColor,clockBox,clock,barWidth,bar};
 })();
