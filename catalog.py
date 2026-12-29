@@ -50,7 +50,7 @@ dial_schema = {
         'size': ['small','medium','large','xl'],
         'seconds': ['hidden','small','full'],
         'format': ['watch','12h','24h'],
-        'markers': ['auto','hidden','classic','24h'],
+        'markers': ['auto','hidden','classic','24h','24hLabels'],
         'hourColor': None, 'minuteColor': None, 'separatorColor': None,
     },
     'sunRing': {

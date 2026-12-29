@@ -43,9 +43,11 @@ other field. Choose Classic, Bold, Sport or Outline, size, colors, seconds and
 12/24-hour formatting. The separator color also applies to seconds. A full
 six-digit row caps XL at Large. Always-on display settings stay independent.
 
-**Hour markers** can be hidden, classic or 24-hour. Auto uses the 24-hour scale
-with a ring, hides markers in digital mode and keeps the existing analog markers
-otherwise. The minute marker override only affects classic markers. The ring
+**Hour markers** offers **24-hour with ticks** and **24-hour labels only**.
+Both show a number every three hours. The first adds a short tick at each
+intervening hour. Auto uses the ticks with a sun ring. Without a ring it hides
+markers in digital mode and uses classic markers otherwise. The minute marker
+override only affects classic markers. The ring
 runs clockwise from midnight at the bottom, through 06 on the left, noon at
 the top and 18 on the right. Two ticks mark sunrise and sunset. The dot or
 line indicates local clock time. The separate azimuth field shows direction

@@ -181,13 +181,21 @@ function rim(pen,opts,r,day,minute,ink,muted,paper){
      }
    }
  }
- if(opts.markers==='24h'){
+ // Return the same positions to the Designer for field overlap checks.
+ const marks=[];
+ if(opts.markers==='24h'||opts.markers==='24hLabels'){
    const d=(.91-inset(opts,r))*r;
-   for(let h=0;h<24;h+=3){
-     const a=(h-12)*PI/12;
-     pen.text(d*sin(a),-d*cos(a),pad(h),22,h%6?muted:ink);
+   for(let h=0;h<24;h++){
+     const label=h%3===0;
+     if(!label&&opts.markers==='24hLabels')continue;
+     const a=(h-12)*PI/12,dx=sin(a),dy=-cos(a),x=d*dx,y=d*dy;
+     const half=.02*r;
+     if(label)pen.text(x,y,pad(h),22,h%6?muted:ink);
+     else pen.line(x-half*dx,y-half*dy,x+half*dx,y+half*dy,2,muted);
+     marks.push({x,y,label,halfWidth:label?11:1+half*Math.abs(dx),halfHeight:label?11:1+half*Math.abs(dy)});
    }
  }
+ return marks;
 }
 function clockBox(c){
  const stack=c.arrangement==='stacked',full=c.seconds==='full',small=c.seconds==='small';

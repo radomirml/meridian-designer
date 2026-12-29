@@ -183,7 +183,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <aside id="displayPanel">
 <div class="row"><h2>Time &amp; light</h2><button id="selectClock">Select clock</button></div>
 <div class="row controls"><label for="timeMode">Time display</label><select id="timeMode"><option value="analog">Analog</option><option value="digital">Digital</option><option value="hybrid">Hybrid</option></select></div>
-<div class="row controls"><label for="dialMarkers">Hour markers</label><select id="dialMarkers"><option value="auto">Auto</option><option value="hidden">Hidden</option><option value="classic">Classic</option><option value="24h">24-hour</option></select></div>
+<div class="row controls"><label for="dialMarkers">Hour markers</label><select id="dialMarkers"><option value="auto">Auto</option><option value="hidden">Hidden</option><option value="classic">Classic</option><option value="24h">24-hour with ticks</option><option value="24hLabels">24-hour labels only</option></select></div>
 <div class="row controls"><label for="sunMode">Sun ring</label><select id="sunMode"><option value="off">Off</option><option value="daylight">Daylight</option><option value="photography">Photography</option><option value="astronomical">Astronomical</option></select></div>
 <details id="digitalPanel"><summary>Digital clock</summary><div id="clockControls"></div><p id="sizeCap" hidden>Full seconds use Large digits to fit the six-digit row.</p></details>
 <details id="ringPanel"><summary>Ring &amp; colors</summary><div id="ringControls"></div></details>
@@ -289,7 +289,7 @@ function keys(o,allowed){
 }
 // Display settings belong to a profile. Its clock remains an ordinary draggable
 // digitalTime field, so the existing Hybrid profile needs no conversion.
-const dialSchema = {"clock": {"mode": ["auto", "digital", "hybrid", "analog"], "arrangement": ["horizontal", "stacked"], "font": ["classic", "bold", "sport", "outline"], "size": ["small", "medium", "large", "xl"], "seconds": ["hidden", "small", "full"], "format": ["watch", "12h", "24h"], "markers": ["auto", "hidden", "classic", "24h"], "hourColor": null, "minuteColor": null, "separatorColor": null}, "sunRing": {"mode": ["off", "daylight", "photography", "astronomical"], "radius": [70, 95, 92], "width": [3, 16, 10], "indicator": ["dot", "line", "off"], "day": "#FFE79A", "gold": "#FF9D37", "blue": "#46B7FF", "civil": "#EE6340", "nautical": "#5364AD", "astro": "#383665", "night": "#253047", "pointer": null}, "bars": {"thickness": [2, 14, 5], "segments": [1, 20, 1], "color": null, "track": null}};
+const dialSchema = {"clock": {"mode": ["auto", "digital", "hybrid", "analog"], "arrangement": ["horizontal", "stacked"], "font": ["classic", "bold", "sport", "outline"], "size": ["small", "medium", "large", "xl"], "seconds": ["hidden", "small", "full"], "format": ["watch", "12h", "24h"], "markers": ["auto", "hidden", "classic", "24h", "24hLabels"], "hourColor": null, "minuteColor": null, "separatorColor": null}, "sunRing": {"mode": ["off", "daylight", "photography", "astronomical"], "radius": [70, 95, 92], "width": [3, 16, 10], "indicator": ["dot", "line", "off"], "day": "#FFE79A", "gold": "#FF9D37", "blue": "#46B7FF", "civil": "#EE6340", "nautical": "#5364AD", "astro": "#383665", "night": "#253047", "pointer": null}, "bars": {"thickness": [2, 14, 5], "segments": [1, 20, 1], "color": null, "track": null}};
 Object.assign(labels,Dial.labels,Dial.bars);
 const digitIndex=p=>entries(p).findIndex(e=>e.element==='digitalTime');
 function timeMode(p){
@@ -808,7 +808,7 @@ function draw(){
  const {day,sun}=sample(time,opts.ring||list().some(([key])=>own(Dial.labels,key)||['sunrise','sunset','nextSun'].includes(key)));
  const boxes=list().map(geometry);
  const pen=svgPen();
- Dial.rim(pen,opts,radius,day,time,ink,muted,color);
+ const hourMarks=Dial.rim(pen,opts,radius,day,time,ink,muted,color);
  const inset=208*Dial.inset(opts,radius);
  let svg='<circle r="211" fill="#22252a" stroke="#65666c"/><circle r="208" fill="'+color+'"/>';
  if(image)svg+='<defs><clipPath id="crop"><circle r="208"/></clipPath></defs><image x="-208" y="-208" width="416" height="416" preserveAspectRatio="xMidYMid slice" clip-path="url(#crop)" href="'+art.get(image)+'"/>';
@@ -840,9 +840,9 @@ function draw(){
    if(outer>208)warnings.add('Outside the dial');
    if(opts.ring&&outer>208*opts.sunRing.radius/100-opts.sunRing.width*scale/2)warnings.add('Touches the sun ring');
    if(opts.markers==='classic'&&outer>174-inset)warnings.add('Near the hour markers');
-   if(opts.markers==='24h')for(let k=0;k<8;k++){
-     const a=k*Math.PI/4,d=.91*208-inset;
-     if(Math.abs(x-d*Math.sin(a))<w/2+11*scale&&Math.abs(y+d*Math.cos(a))<h/2+11*scale)warnings.add('Touches a 24-hour label');
+   for(const mark of hourMarks){
+     if(Math.abs(x-mark.x*scale)<w/2+mark.halfWidth*scale&&Math.abs(y-mark.y*scale)<h/2+mark.halfHeight*scale)
+       warnings.add(mark.label?'Touches a 24-hour label':'Touches an hour tick');
    }
    if(!opts.digital&&Math.abs(x)<w/2+12 && Math.abs(y)<h/2+12)warnings.add('Touches the center');
    if(boxes.slice(0,j).some(b=>Math.abs(x-b.x)<(w+b.w)/2 && Math.abs(y-b.y)<(h+b.h)/2))warnings.add('Fields overlap');
