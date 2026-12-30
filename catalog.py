@@ -14,6 +14,23 @@ from xml.etree import ElementTree as ET
 BUNDLED_BACKGROUNDS = ('contours','alpine','aperture','star_map','blossom','waves',
                        'maple','frost','circuit','isometric','orbit','signal')
 
+# SHA-256 of the data URLs in the original revision 7/8 exports. Only
+# exact matches can be replaced with a bundled key without losing an upload.
+LEGACY_ART = {
+    'contours': 'c93c7c68c93859e3825c046db2ea5e53a5cfeca4a551c2bffe7db76e2d59111e',
+    'alpine': 'ccf1e23726576413a7f48cf3ff0c34a3862893e053a61c6c2db8e9897721ada4',
+    'aperture': '14533f4e25a9c570fc21e36167fb703737832191b3de21c2b56cb791b32b5d06',
+    'star_map': 'b7d838adbfe0d3598f55d3de58decc8ac3f3ccd3d1115198085570e0846bd720',
+    'blossom': '271c2be0277aa1dec723849e58f3a082f7947f0f17811816f661d8410311fa48',
+    'waves': 'a2e2ce5fb7d3f9e4872c96f6794f50272b14200c8a4be5d743687866499ea183',
+    'maple': '46684f38bd3db05a6132ae69c30dcce46a3cdd7b61d7bc5298678710ba7a266b',
+    'frost': '322cd470434a63969d81f2c3cb5a4c5371e571734cc9c9c8ce02e3602470900c',
+    'circuit': 'b40520301d7941b7bc454808a2c095a078f297d53b58220252dcdbad4fe6a534',
+    'isometric': '913e0272ebc84bb8068aa081a4909bd821a876578325d358bd018bd6929e34b5',
+    'orbit': '758e6d9e0c1176ab52633cd587ab00670af854f3eb899a5ebac7abb875331143',
+    'signal': '0d87f5026350e72b1ac0d07cc9f3d6a82ccde0ad45f65807cd26f389aa27ea78',
+}
+
 # Shared dial coordinates in fractions of the radius, relative to the hub.
 slots = {
     'top': (0,-.46), 'bottom': (0,.46), 'bottomArt': (0,.41),
@@ -238,10 +255,13 @@ def compile_config(config, root):
     inline = options.get('artwork',{})
     if not isinstance(inline,dict):
         raise SystemExit('artwork must map names to PNG data URLs')
-    # Revisions 7 and 8 carried the same PNGs as editable uploads.
     for key in bundled.keys() & inline.keys():
-        if inline.pop(key) != bundled[key]:
-            raise SystemExit(f'Rename the custom upload "{key}" and its uses. This name is bundled.')
+        uri = inline.pop(key)
+        if uri == bundled[key]:
+            continue
+        if isinstance(uri,str) and uri.isascii() and hashlib.sha256(uri.encode()).hexdigest() == LEGACY_ART.get(key):
+            continue
+        raise SystemExit(f'Rename the custom upload "{key}" and its uses. This name is bundled.')
     originals = {}
     for key in inline:
         if key in elements or key in assets or not re.fullmatch('[a-z][a-z0-9_]{0,31}',key):
@@ -385,7 +405,9 @@ def render_designer(template, config, local_art=(), bundled=None):
     """Keep local endpoints out of designer exports and escape inline script data."""
     public = dict(config) if isinstance(config,dict) else {'profiles':config}
     public.pop('updateUrl',None)
-    for name,value in [('seed',public),('bundledArt',bundled or {}),('dialSchema',dial_schema),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
+    for name,value in [('seed',public),('bundledArt',bundled or {}),('legacyArt',LEGACY_ART),
+                       ('dialSchema',dial_schema),('fallbackStyles',fallback_styles),
+                       ('localArt',local_art),('slots',slots),('metrics',metrics)]:
         data = json.dumps(value,ensure_ascii=False).replace('<',r'\u003c')
         template = re.sub(r'^const '+name+r' = .*;$',lambda _: 'const '+name+' = '+data+';',template,flags=re.M)
     return template

@@ -28,8 +28,8 @@ succeed. A failed deployment leaves the commit in GitHub and the previous site l
 
 ## Watch menus
 
-Install the revision 9 watch app over USB once for the menus and all twelve
-backgrounds. Later menu changes can travel in a normal profile update.
+Install the latest watch app over USB for the higher-contrast versions of all
+twelve backgrounds. Later menu changes can travel in a normal profile update.
 
 | Hold on the awake face | Choose |
 | --- | --- |
@@ -37,8 +37,15 @@ backgrounds. Later menu changes can travel in a normal profile update.
 | 12 o’clock | Watch style for profiles set to **Follow watch** |
 | 6 o’clock | A background for the active profile, or **Default** to clear it |
 
-Swipe or use **UP/DOWN**. Tap once or press **START** to select. Press **Back**
-or choose **Cancel** to dismiss any menu. The asterisk marks the active choice.
+**Hold menus → Garmin** is the default. Swipe or use **UP/DOWN**, tap once or
+press **START** to select, and press **Back** or choose **Cancel** to leave.
+If the native menu fails to open, choose **Hold menus → On dial** in settings.
+Hold a tile to select it, hold **<** or **>** to change pages, or hold **Cancel**
+to leave.
+
+In Meridian's on-watch settings choose **Profile** first, then **Watch style**
+and **Background**. The background choice updates when you change profiles.
+
 A background choice is saved on the watch by full profile name. **Default**
 restores the profile image or, if absent, its style. Removing the choice from
 the menu or renaming the profile clears the saved choice.
@@ -123,7 +130,7 @@ Terrain, cloud and atmospheric conditions affect the light you see.
 ## Artwork library
 
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
-The library includes twelve subtle line backgrounds for dark dials. Select
+The library includes twelve high-contrast line backgrounds for dark dials. Select
 **Background** to apply one to the current profile, or click a filename to
 download the original 454 × 454 PNG. The built-ins live in
 `resources/backgrounds/`. Use a new name for a custom variant.
@@ -173,7 +180,7 @@ Select a watch style above the dial to set the default for all profiles.
 Use **Edit watch style** to customize its colors, markers, hands and background.
 You can keep up to six styles. To keep one profile fixed, choose a named style
 under **Dial & hands**. Choose **Follow watch** to remove the pin.
-On the watch, hold 12 o’clock and then tap the style name to change bracelets.
+On the watch, hold 12 o’clock and then select the style name to change bracelets.
 Set **Watch style** to **Auto** in the watch menu to use the published default.
 
 Use a new, higher revision for every change, including reversions. All files and embedded artwork in this repository should be suitable for public access. Never add keys or tokens.

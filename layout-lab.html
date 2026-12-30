@@ -116,8 +116,9 @@ summary{font-size:14px;font-weight:600;color:inherit}
 #watchArtList .sample{display:flex;align-items:center;text-align:left;gap:10px;flex:1;background:none;border:0;min-width:0;padding:2px}
 #watchArtList .sample:hover{color:var(--amber)}
 #watchArtList .sample span{overflow-wrap:anywhere}#watchArtList small{display:block;font-size:12px}
-#watchArtList img{width:40px;height:40px;object-fit:cover;background:black;border-radius:50%}
+#watchArtList img{width:48px;height:48px;object-fit:cover;background:black;border-radius:50%}
 #watchArtList img.dim{filter:brightness(4)}
+#artList img.bundled,#watchArtList img.bundled{background:black;filter:brightness(1.8)}
 @media(max-width:980px){
  body{padding:12px}main{grid-template-columns:1.2fr 1fr;gap:16px}
  #library{grid-column:1/-1;padding:12px}#roster{display:flex;overflow:auto;margin:8px 0}.item{flex:none}.item button:first-child{white-space:nowrap}
@@ -202,7 +203,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 </details>
 <details id="watchArt" open>
 <summary>6 o’clock backgrounds · <span id="watchArtCount"></span></summary>
-<p>Check images to include them in the watch menu. Use the arrows to reorder. Select a name to preview it on this profile.</p>
+<p>Choose a profile first. Select an image to preview it for that profile. Check images to include them in the watch menu and use the arrows to reorder.</p>
 <p id="watchUsage"></p><p id="watchArtError" class="warn" role="alert"></p>
 <ul id="watchArtList" aria-label="Watch background selection"></ul>
 </details>
@@ -475,6 +476,20 @@ function svgPen(){
  return pen;
 }
 
+// Revision 7/8 files included the original backgrounds as uploads. Migrate
+// only those exact copies. validate() rejects unrelated files with these names.
+const legacyArt = {"contours": "c93c7c68c93859e3825c046db2ea5e53a5cfeca4a551c2bffe7db76e2d59111e", "alpine": "ccf1e23726576413a7f48cf3ff0c34a3862893e053a61c6c2db8e9897721ada4", "aperture": "14533f4e25a9c570fc21e36167fb703737832191b3de21c2b56cb791b32b5d06", "star_map": "b7d838adbfe0d3598f55d3de58decc8ac3f3ccd3d1115198085570e0846bd720", "blossom": "271c2be0277aa1dec723849e58f3a082f7947f0f17811816f661d8410311fa48", "waves": "a2e2ce5fb7d3f9e4872c96f6794f50272b14200c8a4be5d743687866499ea183", "maple": "46684f38bd3db05a6132ae69c30dcce46a3cdd7b61d7bc5298678710ba7a266b", "frost": "322cd470434a63969d81f2c3cb5a4c5371e571734cc9c9c8ce02e3602470900c", "circuit": "b40520301d7941b7bc454808a2c095a078f297d53b58220252dcdbad4fe6a534", "isometric": "913e0272ebc84bb8068aa081a4909bd821a876578325d358bd018bd6929e34b5", "orbit": "758e6d9e0c1176ab52633cd587ab00670af854f3eb899a5ebac7abb875331143", "signal": "0d87f5026350e72b1ac0d07cc9f3d6a82ccde0ad45f65807cd26f389aa27ea78"};
+async function readCollection(raw){
+ for(const [key,expected] of Object.entries(legacyArt)){
+   const uri=raw?.artwork?.[key];
+   if(typeof uri!=='string'||uri===bundledArt[key]||!own(bundledArt,key))continue;
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uri));
+   const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+   if(hex===expected)delete raw.artwork[key];
+ }
+ return validate(raw);
+}
+
 function validate(raw){
  const c=Array.isArray(raw)?{profiles:raw}:raw;
  keys(c,['profiles','favorites','revision','artwork','backgrounds','centerHold','updateUrl','styles','defaultStyle']);
@@ -693,7 +708,7 @@ function showArtwork(uses,uploads,unused){
    const header=document.createElement('div');header.className='row';
    const image=new Image();image.alt='';
    if(uploaded)image.onload=showThumbnail;
-   if(own(bundledArt,key))image.className='dim';
+   if(own(bundledArt,key))image.className='bundled';
    image.src=art.get(key);
    const info=document.createElement('div'),detail=document.createElement('small');
    const origin=uploaded?(pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB':own(bundledArt,key)?'Bundled':'Local file';
@@ -851,7 +866,7 @@ function showBackgrounds(){
    sample.setAttribute('aria-label','Preview '+name);
    sample.onclick=()=>previewBackground(key);
    const img=new Image();img.alt='';img.loading='lazy';
-   if(own(bundledArt,key))img.className='dim';
+   if(own(bundledArt,key))img.className='bundled';
    else if(!builtins.has(key))img.onload=showThumbnail;
    img.src=art.get(key);
    const text=document.createElement('span'),size=document.createElement('small');
@@ -962,7 +977,7 @@ function draw(){
  $('#previewNote').hidden=!preview;
  $('#previewNote span').textContent=preview?'Preview only · '+artLabel(preview):'';
  values.windSpeed=({'km/h':18,'mph':11,'kt':10,'m/s':5})[p.wind||'m/s']+' '+(p.wind||'m/s');
- const light=isLight(color),ink=light?'#182b31':'#e2e2e6',muted=light?'#45545a':'#c6ced5';
+ const light=isLight(color),ink=darkArt?'#ffffff':light?'#182b31':'#e2e2e6',muted=darkArt?'#dce0e6':light?'#45545a':'#c6ced5';
  const handInk=Dial.dialInk(look.handColor,darkArt)||ink,second=Dial.dialInk(look.secondsColor,darkArt)||(light?'#ad4123':'#f79450');
  const time=+$('#time').value;
  const opts=Dial.settings(p,dialSchema),radius=deviceRadius(),scale=208/radius;
@@ -1056,7 +1071,7 @@ function draw(){
        svg+='<text y="7" font-size="22" fill="'+muted+'">NW</text>';
      }else{
        const path=symbol==='windArrow'?'M-8 -5L0 -13L8 -5M0 -13V11':'M0 -13L8 11L0 6L-8 11Z';
-       svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+       svg+='<path d="'+path+'" transform="rotate(-45)" fill="none" stroke="'+muted+'" stroke-width="'+(darkArt?3:2)+'" stroke-linecap="round" stroke-linejoin="round"/>';
      }
      svg+='</g>';
      if(compact)svg+='<text x="'+(future?hourly.tempX:(iw+5)/2)+'" y="7" font-size="22">'+text+'</text></g>';
@@ -1309,7 +1324,7 @@ $('#import').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';
  try{
    check(file.size<=8000000,'Maximum file size is 8 MB');
-   const c=validate(JSON.parse(await file.text()));
+   const c=await readCollection(JSON.parse(await file.text()));
    for(const uri of Object.values(c.artwork||{}))await checkImage(uri);
    ask('Import '+c.profiles.length+' profiles?','Replace the current draft. The local watch endpoint stays private.',null,()=>{
      checkpoint();previews.clear();config=c;active=index=0;message('');change();
@@ -1562,23 +1577,27 @@ dial.onpointermove=e=>{
 };
 dial.onpointerup=dial.onpointercancel=()=>{if(drag===true)change();origin=null;drag=null;clearTimeout(hold)};
 
-config=validate(structuredClone(seed));
-let baseline=structuredClone(config);
-let lastExport=JSON.stringify(config);
-$('#status').textContent='Loaded v'+config.revision;
-try{
- const draft=JSON.parse(localStorage.getItem(draftKey));
- if(draft){
-   const saved=validate(draft.config);
-   const restore=()=>{
-     checkpoint();config=saved;active=Math.max(0,Math.min(draft.active||0,config.profiles.length-1));
-     if(draft.base!==seed.revision)config.revision=Math.max(latest+1,config.revision);
-     lastExport=JSON.stringify(config);latest=Math.max(latest,config.revision);$('#status').textContent='Local draft';refresh();
-   };
-   if(JSON.stringify(saved)===JSON.stringify(config))localStorage.removeItem(draftKey);
-   else if(draft.base===config.revision&&(!draft.sha||draft.sha===publishing?.sha))restore();
-   else ask('An older local draft exists','The published collection changed. Restoring this draft replaces it in the editor. Review all changes before saving, or cancel to keep the published version.',null,restore);
- }
-}catch{ $('#status').textContent='Local draft unavailable' }
-refresh();
+let baseline,lastExport;
+async function initializeEditor(){
+ config=await readCollection(structuredClone(seed));
+ baseline=structuredClone(config);
+ lastExport=JSON.stringify(config);
+ $('#status').textContent='Loaded v'+config.revision;
+ try{
+  const draft=JSON.parse(localStorage.getItem(draftKey));
+  if(draft){
+    const saved=await readCollection(draft.config);
+    const restore=()=>{
+      checkpoint();config=saved;active=Math.max(0,Math.min(draft.active||0,config.profiles.length-1));
+      if(draft.base!==seed.revision)config.revision=Math.max(latest+1,config.revision);
+      lastExport=JSON.stringify(config);latest=Math.max(latest,config.revision);$('#status').textContent='Local draft';refresh();
+    };
+    if(JSON.stringify(saved)===JSON.stringify(config))localStorage.removeItem(draftKey);
+    else if(draft.base===config.revision&&(!draft.sha||draft.sha===publishing?.sha))restore();
+    else ask('An older local draft exists','The published collection changed. Restoring this draft replaces it in the editor. Review all changes before saving, or cancel to keep the published version.',null,restore);
+  }
+ }catch{ $('#status').textContent='Local draft unavailable' }
+ refresh();
+}
+initializeEditor().catch(err=>message('Could not load profiles. '+err.message));
 </script></html>
