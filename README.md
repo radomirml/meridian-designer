@@ -26,19 +26,52 @@ and reapply your changes. The editor checks the exact file version it loaded.
 After a save, follow **Check deployment** and wait for the Pages workflow to
 succeed. A failed deployment leaves the commit in GitHub and the previous site live.
 
+## Watch menus
+
+Install the revision 9 watch app over USB once for the menus and all twelve
+backgrounds. Later menu changes can travel in a normal profile update.
+
+| Hold on the awake face | Choose |
+| --- | --- |
+| Center | All profiles, up to 32. Star up to six to list them first. |
+| 12 o’clock | Watch style for profiles set to **Follow watch** |
+| 6 o’clock | A background for the active profile, or **Default** to clear it |
+
+Swipe or use **UP/DOWN**. Tap once or press **START** to select. Press **Back**
+or choose **Cancel** to dismiss any menu. The asterisk marks the active choice.
+A background choice is saved on the watch by full profile name. **Default**
+restores the profile image or, if absent, its style. Removing the choice from
+the menu or renaming the profile clears the saved choice.
+
+Try the menus below the Designer dial or hold the matching spots on the dial.
+Use the arrow keys, Enter and Escape, or scroll and click. **Menu name** gives
+a long profile a unique label of up to ten characters for the watch picker.
+The full profile name stays in settings.
+
+## Choosing backgrounds for the watch
+
+Open **6 o’clock backgrounds** to include images and order them with the
+arrows. Select a thumbnail to preview it on this profile. Use **Default** to
+end the preview. Neither action changes the exported profile. To set a saved
+default, use **Artwork → Background**.
+
+The ordered `backgrounds` list in `profiles.json` contains artwork keys.
+All twelve built-ins ship with the watch, even when hidden. The list uses
+layout space and the built-in images cost zero wireless artwork bytes.
+An upload selected only for this menu also travels to the watch. Uncheck
+it to save space if no field, profile or style uses it. The Designer checks
+both the layout and artwork limits before adding a menu entry.
+
 ## Digital clocks and sun rings
 
-Revision 6 adds **Digital**, **Photographer** and **Solar Analog** after the
-original profiles. They are available in watch settings. To add one to the
-six-name quick picker, unstar an existing favorite first. Install the updated
-Meridian watch app over USB once before downloading these profiles. Older
-builds reject the extended settings and keep the previous collection.
+Find **Digital**, **Photographer** and **Solar Analog** in the center menu
+or in watch settings. Star a profile to bring it to the top of the menu.
 
 **Outdoors+** keeps Photographer's digital clock and 24-hour sun ring. The
 date, current conditions, temperature and wind sit above the clock. Heart
 rate and steps sit directly below it, with notifications and battery on the
 bottom row. The ring shows light changes without separate sunrise or golden
-hour labels. The six quick picks are unchanged.
+hour labels.
 
 Choose **Copy** on Photographer to experiment. Under **Time & light** choose
 Analog, Digital or Hybrid. Digital centers a horizontal clock and hides the
@@ -92,16 +125,16 @@ Terrain, cloud and atmospheric conditions affect the light you see.
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
 The library includes twelve subtle line backgrounds for dark dials. Select
 **Background** to apply one to the current profile, or click a filename to
-download the original 454 × 454 PNG. Unused backgrounds stay in the library
-and take no space on the watch.
+download the original 454 × 454 PNG. The built-ins live in
+`resources/backgrounds/`. Use a new name for a custom variant.
 
 Upload a PNG, then choose **Save to GitHub** to keep it in the public library.
 The editable file can hold up to 8 MB, including unused seasonal artwork.
 Pom and Reindeer work like any other uploaded PNG. **Replace** changes
 the picture in every placement while keeping the layout.
 
-Install a connected build supporting format 3 once. Only the image IDs used
-by profiles or styles appear in the 12,000-byte layout download. The watch
+Only uploads used by profiles, styles or the background menu need image IDs
+in the 12,000-byte layout download. The watch
 fetches new pictures from `watch-art/` and reuses matching installed or cached
 copies. The Artwork meter estimates the 48 KiB packed image budget for one
 revision. It counts duplicate PNGs once and excludes unused uploads. Wireless
@@ -140,7 +173,7 @@ Select a watch style above the dial to set the default for all profiles.
 Use **Edit watch style** to customize its colors, markers, hands and background.
 You can keep up to six styles. To keep one profile fixed, choose a named style
 under **Dial & hands**. Choose **Follow watch** to remove the pin.
-On the watch, hold 12 o’clock and then hold the style name to change bracelets.
+On the watch, hold 12 o’clock and then tap the style name to change bracelets.
 Set **Watch style** to **Auto** in the watch menu to use the published default.
 
 Use a new, higher revision for every change, including reversions. All files and embedded artwork in this repository should be suitable for public access. Never add keys or tokens.

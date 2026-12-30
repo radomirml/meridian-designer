@@ -39,5 +39,5 @@ if os.environ.get('GITHUB_ACTIONS') == 'true' and re.fullmatch(r'[\w-]+/[\w.-]+'
     sha = subprocess.check_output(['git', 'hash-object', 'profiles.json'], cwd=root, text=True).strip()
     target = json.dumps({'repo': repo, 'sha': sha})
     template = template.replace('const publishing = null;', f'const publishing = {target};')
-(site / 'index.html').write_text(render_designer(template, config))
+(site / 'index.html').write_text(render_designer(template, config, bundled=compiled.bundled))
 print(f'Revision {compiled.revision}, {len(compiled.profiles)} profiles, {len(compiled.encoded)} bytes')

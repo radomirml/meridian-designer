@@ -96,13 +96,28 @@ summary{font-size:14px;font-weight:600;color:inherit}
 #hint,#title{overflow-wrap:anywhere}
 #note{min-height:38px}#note.warn,.warn,#error{color:#ffb077}
 #status{font-size:13px;color:var(--muted)}#message{padding:12px;background:#322921;border-radius:10px;margin-bottom:12px}
-#chooser{position:absolute;inset:1.8%;border-radius:50%;background:#090b0f;color:#fafafa;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:4%;font-size:clamp(12px,2vw,16px)}
-#choices{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:6px;width:77%;height:52%}
-#choices button{padding:2px;overflow-wrap:anywhere;color:#fff;background:#21252c;border:0;border-radius:12px;line-height:1.1}
-#choices button[data-active=true]{background:#e8a05a;color:#241608}
-#chooser button{touch-action:none;user-select:none;-webkit-touch-callout:none}
-#choices button:active{box-shadow:inset 0 0 0 2px orange}
-#close{background:none;border:none;font-size:13px;color:#bbb}
+#chooser{position:absolute;inset:1.8%;clip-path:circle(50%);background:linear-gradient(to right,#000b 50%,#08090a 50%);color:white;display:grid;grid-template-columns:1fr 1fr;container-type:inline-size}
+#chooser>div:first-child{display:grid;align-content:center;justify-items:center;padding-left:9%;gap:8px}
+#chooser b{font-size:5cqw}#close{padding:7px 12px}
+#choices{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;border-left:2px solid #fff}
+#choices:before,#choices:after{content:"";display:block;height:39%}
+#choices button{display:block;width:100%;height:22%;text-align:left;overflow-wrap:anywhere;color:white;background:none;border:0;border-radius:0;font-size:5.7cqw;font-weight:650;line-height:1.05;scroll-snap-align:center;padding:0 10% 0 6%}
+#choices button[data-active=true]{color:var(--amber)}
+#choices button:hover,#choices button:focus-visible{background:#24272c;box-shadow:inset 4px 0 var(--amber)}
+#shortName{width:9em;padding:5px 7px}#shortError{font-size:12px}
+#shortcuts{justify-content:center;gap:5px;margin:6px auto}
+#shortcuts button,#clearPreview,#watchArt button{padding:5px 8px;font-size:13px}
+#previewNote{color:var(--amber);font-size:13px;overflow-wrap:anywhere}
+#watchArt{max-width:470px;margin:14px auto}
+#watchArt p{margin:6px 0}#watchArt small{font-weight:400}
+#watchArtList{list-style:none;padding:0;margin:6px 0 0}
+#watchArtList li{border-top:1px solid var(--line);padding:6px 0;gap:5px}
+#watchArtList input{width:17px;height:17px;margin:5px;flex-shrink:0;cursor:pointer}
+#watchArtList .sample{display:flex;align-items:center;text-align:left;gap:10px;flex:1;background:none;border:0;min-width:0;padding:2px}
+#watchArtList .sample:hover{color:var(--amber)}
+#watchArtList .sample span{overflow-wrap:anywhere}#watchArtList small{display:block;font-size:12px}
+#watchArtList img{width:40px;height:40px;object-fit:cover;background:black;border-radius:50%}
+#watchArtList img.dim{filter:brightness(4)}
 @media(max-width:980px){
  body{padding:12px}main{grid-template-columns:1.2fr 1fr;gap:16px}
  #library{grid-column:1/-1;padding:12px}#roster{display:flex;overflow:auto;margin:8px 0}.item{flex:none}.item button:first-child{white-space:nowrap}
@@ -143,14 +158,17 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="actions"><button id="undo">Undo</button><button id="reset">Reset all</button></div>
 </aside>
 <section>
-<div class="row"><strong id="name"></strong><button id="open">Quick picker</button></div>
+<div class="row"><strong id="name"></strong><label>Menu name <input id="shortName" type="text" maxlength="10" placeholder="Optional"></label></div>
+<p id="shortError" role="alert" class="warn"></p>
 <div class="row" style="margin-top:12px"><small>Default watch style</small><small id="scope"></small></div>
 <div id="swatches" role="group" aria-label="Default watch style"></div>
 <div id="face">
-<svg id="dial" viewBox="-216 -216 432 432" aria-label="Drag a field or hold the center to choose a favorite."></svg>
-<div id="chooser" hidden><b>Hold to select</b><div id="choices"></div><button id="close">Cancel</button></div>
+<svg id="dial" viewBox="-216 -216 432 432" aria-label="Hold the center for profiles, 12 for styles or 6 for backgrounds."></svg>
+<div id="chooser" hidden><div><b></b><button id="close">Cancel</button></div><div id="choices" role="group" aria-label="Watch menu"></div></div>
 </div>
 <div id="view">
+<div class="actions" id="shortcuts"><button id="open">Profiles</button><button id="openStyles">Styles</button><button id="openBackgrounds">Backgrounds</button></div>
+<div class="row" id="previewNote" hidden><span></span><button id="clearPreview">Default</button></div>
 <div class="row controls"><label for="device">Epix Pro</label><select id="device"><option value="390">42 mm · 390 px</option><option value="416" selected>47 mm · 416 px</option><option value="454">51 mm · 454 px</option></select><label><input id="is24" type="checkbox" checked>24h</label></div>
 <div class="row"><label for="time">Preview time</label><output id="reading"></output></div>
 <input id="time" type="range" min="0" max="1439" value="608">
@@ -171,7 +189,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row controls" id="sampleSky"><label for="skyCondition">Sample weather</label>
 <select id="skyCondition"><option>Clear</option><option>Partly cloudy</option><option selected>Cloudy</option><option>Rain</option><option>Snow</option><option>Thunderstorms</option><option>Fog</option><option>Windy</option><option>Unavailable</option></select></div>
 <div class="row controls" id="sampleForecast" hidden><label for="forecastCondition">Sample forecast</label><select id="forecastCondition"></select></div>
-<p>Drag a field to move it. Hold 12 for styles or the center for profiles.</p>
+<p>Drag a field to move it. Hold the center for profiles, 12 for styles or 6 for backgrounds. Scroll and tap, or use ↑ ↓, Enter and Esc.</p>
 </div>
 <details id="stylePanel">
 <summary>Edit watch style · <span id="editing"></span></summary>
@@ -181,6 +199,12 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row controls"><label for="hands">Hands</label><select id="hands"><option value="skeleton">Skeleton</option><option value="solid">Solid</option><option value="needle">Needle</option></select><input id="handColor" type="color" aria-label="Hand color"><button id="handColorAuto">Auto</button></div>
 <div class="row controls"><label for="secondsColor">Seconds</label><input id="secondsColor" type="color"><button id="secondsColorAuto">Auto</button></div>
 <div class="actions"><button id="renameStyle">Rename</button><button id="copyStyle">Duplicate</button><button id="deleteStyle">Delete</button></div>
+</details>
+<details id="watchArt" open>
+<summary>6 o’clock backgrounds · <span id="watchArtCount"></span></summary>
+<p>Check images to include them in the watch menu. Use the arrows to reorder. Select a name to preview it on this profile.</p>
+<p id="watchUsage"></p><p id="watchArtError" class="warn" role="alert"></p>
+<ul id="watchArtList" aria-label="Watch background selection"></ul>
 </details>
 </section>
 <section>
@@ -221,7 +245,7 @@ summary{font-size:14px;font-weight:600;color:inherit}
 <div class="row"><label for="action">Center hold</label><select id="action"><option>picker</option><option>next</option><option>disabled</option></select></div>
 </details>
 <details id="artPanel" open><summary>Artwork <small id="artCount"></small></summary>
-<p>Click a filename to download its original PNG. Only artwork used by profiles or styles goes into the watch update.</p>
+<p>Click a filename to download the original PNG. <a href="#watchArt" style="color:var(--amber)">6 o’clock backgrounds</a> controls the watch menu. Background sets the profile default.</p>
 <progress id="artBudget" max="49152" aria-label="Estimated image storage" style="width:100%;accent-color:var(--amber)"></progress>
 <p id="artUsage"></p>
 <input id="file" type="file" accept="image/png" aria-label="Upload PNG artwork"><p id="fileNote" role="status"></p>
@@ -250,6 +274,7 @@ const $=s=>document.querySelector(s), dial=$('#dial'), menu=$('#chooser');
 const publishing = null;
 const fallbackStyles = [{"name": "Black", "background": "#000000"}, {"name": "Graphite", "background": "#292931"}, {"name": "Cream", "background": "#EDDFC9"}];
 const seed = {};
+const bundledArt = {};
 const localArt = [];
 const slots = {"top": [0, -0.46], "bottom": [0, 0.46], "bottomArt": [0, 0.41], "topLeft": [-0.135, -0.46], "topRight": [0.14, -0.46], "leftTopPair": [-0.375, -0.44], "rightTopPair": [0.375, -0.44], "left": [-0.53, 0], "right": [0.465, 0], "rightCenter": [0.385, 0], "rightArt": [0.44, 0.09], "leftTop": [-0.36, -0.55], "leftUpper": [-0.39, -0.33], "leftAbove": [-0.43, -0.13], "leftBelow": [-0.43, 0.15], "leftLower": [-0.43, 0.36], "leftBottom": [-0.35, 0.55], "rightTop": [0.36, -0.55], "rightUpper": [0.39, -0.33], "rightAbove": [0.43, -0.13], "rightBelow": [0.43, 0.15], "rightLower": [0.43, 0.36], "rightBottom": [0.35, 0.55]};
 const labels={notifications:'Notifications',steps:'Steps',date:'Date',heartRate:'Heart rate',nextSun:'Next sunrise or sunset',battery:'Battery',temperature:'Temperature'};
@@ -276,9 +301,10 @@ for(const [id,[code,label,value]] of Object.entries(metrics)){
  const offset='HSBUDMCFKGARTLIPVEQ'.indexOf(code)*24;
  icons[id]='<svg x="-12" y="-12" width="24" height="24" viewBox="'+offset+' 0 24 24" overflow="hidden"><image href="'+symbolAtlas+'" width="456" height="24"/></svg>';
 }
-let config,active=0,index=0,hold,hide,drag,origin;
+let config,active=0,index=0,hold,drag,origin;
 const profile=()=>config.profiles[active];
-const builtins=new Map();
+const previews=new Map();
+const builtins=new Map(Object.entries(bundledArt));
 for(const id of localArt)builtins.set(id,new URL('resources/artwork/'+id+'.png',document.baseURI).href);
 let art=new Map(builtins);
 const measure=document.createElement('canvas').getContext('2d');
@@ -374,7 +400,7 @@ addControls('#ringControls','sunRing',{radius:'Radius (%)',width:'Width (px)',in
 addControls('#barControls','bars',{thickness:'Height (px)',segments:'Segments',color:'Progress',track:'Track'});
 function showDisplay(p){
  const style=Dial.settings(p,dialSchema),hasClock=digitIndex(p)>=0;
- const light=isLight(p.background?.color||watchStyle(p.style).background);
+ const light=isLight(dialBackground(p).color);
  $('#timeMode').value=timeMode(p);
  $('#dialMarkers').value=style.clock.markers;$('#sunMode').value=style.sunRing.mode;
  $('#selectClock').hidden=$('#digitalPanel').hidden=!hasClock;
@@ -451,7 +477,7 @@ function svgPen(){
 
 function validate(raw){
  const c=Array.isArray(raw)?{profiles:raw}:raw;
- keys(c,['profiles','favorites','revision','artwork','centerHold','updateUrl','styles','defaultStyle']);
+ keys(c,['profiles','favorites','revision','artwork','backgrounds','centerHold','updateUrl','styles','defaultStyle']);
  delete c.updateUrl;
  check(Array.isArray(c.profiles)&&c.profiles.length&&c.profiles.length<=32,'Expected 1–32 profiles');
  if(!own(c,'revision'))c.revision=1;
@@ -462,16 +488,23 @@ function validate(raw){
  for(const id of ['pomeranian','reindeer']){
    if(!own(c.artwork||{},id)&&seed.artwork?.[id]&&
       (c.profiles.some(p=>Object.values(p.slots||{}).includes(id)||p.elements?.some(e=>e.element===id)||p.background?.image===id)
-       ||c.styles?.some(s=>s.image===id))){
+       ||c.styles?.some(s=>s.image===id)||c.backgrounds?.includes(id))){
      (c.artwork??={})[id]=seed.artwork[id];
    }
  }
  const images=c.artwork??{};
  check(!own(c,'artwork')||(c.artwork&&typeof images==='object'&&!Array.isArray(images)),'Invalid artwork');
  for(const [key,uri] of Object.entries(images)){
+   if(own(bundledArt,key)){
+     check(uri===bundledArt[key],'Rename the custom upload "'+key+'" and its uses. This name is bundled.');
+     delete images[key];continue;
+   }
    check(validArt(key)&&typeof uri==='string'&&uri.length<=1500000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(uri),'Invalid PNG '+key);
    pngInfo(uri);
  }
+ if(!own(c,'backgrounds'))c.backgrounds=Object.keys(bundledArt);
+ check(Array.isArray(c.backgrounds)&&new Set(c.backgrounds).size===c.backgrounds.length&&
+   c.backgrounds.every(k=>typeof k==='string'&&(builtins.has(k)||own(images,k))),'Choose distinct background images from Artwork');
  if(!own(c,'styles'))c.styles=structuredClone(fallbackStyles);
  check(Array.isArray(c.styles)&&c.styles.length>0&&c.styles.length<=6,'Expected 1–6 watch styles');
  const styleNames=new Set();
@@ -488,13 +521,16 @@ function validate(raw){
  }
  if(!own(c,'defaultStyle'))c.defaultStyle=c.styles[0].name;
  check(styleNames.has(c.defaultStyle),'Unknown default style');
- const names=new Set();
+ const names=new Set(),menuNames=new Set();
  const validField=k=>typeof k==='string'&&(own(labels,k)||builtins.has(k)||own(images,k));
  for(const p of c.profiles){
-   keys(p,['name','layout','wind','minutes','adaptiveHands','background','slots','elements','style','clock','sunRing','bars']);
+   keys(p,['name','shortName','layout','wind','minutes','adaptiveHands','background','slots','elements','style','clock','sunRing','bars']);
    check(!own(p,'style')||styleNames.has(p.style),'Unknown profile style');
    check(isName(p.name)&&!names.has(p.name),'Invalid or duplicate profile name');
    names.add(p.name);
+   check(!own(p,'shortName')||(isName(p.shortName)&&p.shortName.length<=10),'Invalid menu name');
+   check(!menuNames.has(p.shortName||p.name),'Profile menu names must be distinct');
+   menuNames.add(p.shortName||p.name);
    check(layouts.includes(p.layout)&&(!own(p,'wind')||['km/h','kt','m/s','mph'].includes(p.wind)),'Invalid style or wind unit');
    for(const k of ['minutes','adaptiveHands'])check(!own(p,k)||typeof p[k]==='boolean','Invalid '+k);
    if(own(p,'background')){
@@ -608,6 +644,9 @@ function artworkUses(collection){
  for(const s of collection.styles){
    add(s.image,s.name+' · Style background',()=>delete s.image);
  }
+ for(const key of collection.backgrounds||[]){
+   add(key,'6 o’clock menu',()=>{collection.backgrounds=collection.backgrounds.filter(k=>k!==key)});
+ }
  return uses;
 }
 function removeUploads(collection,keys,keepInLibrary){
@@ -654,9 +693,10 @@ function showArtwork(uses,uploads,unused){
    const header=document.createElement('div');header.className='row';
    const image=new Image();image.alt='';
    if(uploaded)image.onload=showThumbnail;
+   if(own(bundledArt,key))image.className='dim';
    image.src=art.get(key);
    const info=document.createElement('div'),detail=document.createElement('small');
-   const origin=uploaded?(pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB':'Local file';
+   const origin=uploaded?(pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB':own(bundledArt,key)?'Bundled':'Local file';
    detail.textContent=uploaded&&!refs.length?'Library only':origin+' · '+(refs.length?refs.length+(refs.length===1?' use':' uses'):'Unused');
    const file=document.createElement('a');
    file.textContent=name;file.href=image.src;file.download=key+'.png';
@@ -667,6 +707,7 @@ function showArtwork(uses,uploads,unused){
    bg.setAttribute('aria-label','Use '+name+' as background for '+profile().name);
    bg.disabled=profile().background?.image===key;
    bg.onclick=()=>{
+     previews.delete(profile().name);
      mutate(()=>{(profile().background??={}).image=key});
      $('#face').scrollIntoView({block:'nearest'});
    };
@@ -737,16 +778,21 @@ function pngInfo(uri){
  const scaled=n=>side<=128?n:Math.max(1,Math.floor(n*128/side));
  return {side,bytes:Math.ceil(scaled(w)*scaled(h)/2)+128};
 }
-function updateBudget(keys,unused){
- const data={version:3,revision:config.revision,order:config.profiles.map(p=>p.name),
+function watchBudget(backgrounds=config.backgrounds,revision=config.revision){
+ const uses=artworkUses({...config,backgrounds});
+ const uploads=Object.keys(config.artwork||{}),keys=uploads.filter(k=>uses.has(k));
+ const data={version:3,revision,order:config.profiles.map(p=>p.name),
   favorites:config.favorites.map(n=>config.profiles.findIndex(p=>p.name===n)),
   centerHold:config.centerHold,settings:config.profiles.map(p=>Dial.encode(p,dialSchema)),profiles:Object.create(null)};
  data.styles=config.styles.map(s=>[s.name,...['background',...optionalColors].map(k=>s[k]?parseInt(s[k].slice(1),16):null),
   s.markers||'baton',s.hands||'skeleton',s.image||null]);
  data.defaultStyle=config.styles.indexOf(watchStyle());
  data.stylePins=config.profiles.map(p=>config.styles.findIndex(s=>s.name===p.style));
+ if(config.profiles.some(p=>p.shortName&&p.shortName!==p.name))data.shortNames=config.profiles.map(p=>p.shortName??null);
+ data.backgrounds=backgrounds;
  for(const p of config.profiles){
-   const fields=entries(p).map(e=>[e.element,...coords(e),e.size??(art.has(e.element)&&own(slots,e.at)?-1:1)]);
+   const nSlots=Object.keys(p.slots||{}).length;
+   const fields=entries(p).map((e,i)=>[e.element,...coords(e),e.size??(i<nSlots&&art.has(e.element)?-1:1)]);
    const bg=p.background||{};
    data.profiles[p.name]=[fields,[bg.color?parseInt(bg.color.slice(1),16):null,bg.image??null,p.adaptiveHands??false]];
  }
@@ -755,11 +801,73 @@ function updateBudget(keys,unused){
  const images=new Set(keys.map(k=>config.artwork[k]));
  let total=0;
  for(const uri of images)total+=pngInfo(uri).bytes;
+ return {bytes,total,keys,uses,uploads,unused:uploads.filter(k=>!uses.has(k))};
+}
+function updateBudget({total,bytes,keys,unused}){
  $('#artBudget').value=total;
  $('#artBudget').style.accentColor=total>49152?'#ff715f':'var(--amber)';
- $('#artUsage').textContent='~'+(total/1024).toFixed(1)+' / 48 KiB · '+keys.length+' in use · '+unused+' library only'+(total>49152?' · Over budget':'');
+ $('#artUsage').textContent='~'+(total/1024).toFixed(1)+' / 48 KiB · '+keys.length+' uploads in use · '+unused.length+' library only'+(total>49152?' · Over budget':'');
  $('#budget').value=bytes;$('#budget').classList.toggle('over',bytes>12000||total>49152);
  $('#usage').textContent='Layout '+bytes+' / 12000 bytes'+(total>49152?' · Artwork too large':bytes>12000?' · Layout too large':'');
+ $('#watchUsage').textContent='Wireless artwork · '+total.toLocaleString('en-US')+' / 49,152 bytes';
+ $('#watchUsage').className=total>49152?'warn':'';
+}
+function artLabel(key){return key[0].toUpperCase()+key.slice(1).replaceAll('_',' ')}
+function previewBackground(key){
+ if(key)previews.set(profile().name,key);
+ else previews.delete(profile().name);
+ draw();
+ $('#face').scrollIntoView({block:'nearest'});
+}
+$('#clearPreview').onclick=()=>previewBackground(null);
+function showBackgrounds(){
+ const selected=config.backgrounds;
+ $('#watchArtCount').textContent=selected.length+' selected';
+ $('#watchArtError').textContent='';
+ const gallery=$('#watchArtList');
+ gallery.replaceChildren();
+ for(const key of [...selected,...[...art.keys()].filter(k=>!selected.includes(k))]){
+   const pos=selected.indexOf(key),name=artLabel(key);
+   const row=document.createElement('li');row.className='row';row.dataset.key=key;
+   const check=document.createElement('input');check.type='checkbox';check.checked=pos>=0;
+   check.setAttribute('aria-label','Include '+name+' on watch');
+   check.onchange=()=>{
+     const next=check.checked?[...selected,key]:selected.filter(k=>k!==key);
+     if(check.checked){
+       const {total,bytes}=watchBudget(next,Math.max(config.revision,latest+1));
+       if(total>49152||bytes>12000){
+         check.checked=false;
+         $('#watchArtError').textContent=total>49152?
+           'This would exceed the artwork limit by '+(total-49152)+' bytes. Remove another upload first.':
+           'This would exceed the layout limit by '+(bytes-12000)+' bytes. Reduce the layout first.';
+         $('#watchArtError').scrollIntoView({block:'nearest'});
+         return;
+       }
+     }
+     if(!check.checked)for(const [name,preview] of previews)if(preview===key)previews.delete(name);
+     mutate(()=>config.backgrounds=next);
+   };
+   const sample=document.createElement('button');sample.className='sample';
+   sample.setAttribute('aria-label','Preview '+name);
+   sample.onclick=()=>previewBackground(key);
+   const img=new Image();img.alt='';img.loading='lazy';
+   if(own(bundledArt,key))img.className='dim';
+   else if(!builtins.has(key))img.onload=showThumbnail;
+   img.src=art.get(key);
+   const text=document.createElement('span'),size=document.createElement('small');
+   text.textContent=name;
+   size.textContent=own(bundledArt,key)?'Bundled · 0 B':builtins.has(key)?'USB only':
+     (pngInfo(art.get(key)).bytes/1024).toFixed(1)+' KiB';
+   text.append(size);sample.append(img,text);row.append(check,sample);
+   if(pos>=0)for(const delta of [-1,1]){
+     const move=document.createElement('button');move.textContent=delta<0?'↑':'↓';
+     move.disabled=pos+delta<0||pos+delta>=selected.length;
+     move.setAttribute('aria-label','Move '+name+(delta<0?' earlier':' later'));
+     move.onclick=()=>mutate(()=>{selected.splice(pos,1);selected.splice(pos+delta,0,key)});
+     row.append(move);
+   }
+   gallery.append(row);
+ }
 }
 function removeAt(i=index){
  const p=profile(),keys=Object.keys(p.slots||{});
@@ -849,10 +957,13 @@ function draw(){
  $('#insert').disabled=list().length>=20;
  $('#sizes').hidden=id==='digitalTime'||id==='hourlyForecast';
  $('#sizeLabel').textContent=own(Dial.bars,id)?'Bar length':id==='digitalTime'?'Adjust digit size under Digital clock.':id==='hourlyForecast'?'Next hourly forecast in local time.':own(Dial.labels,id)?'Text size':'Size in rows';
- const p=profile(),look=watchStyle(p.style),color=p.background?.color||look.background,image=p.background?.image||look.image,adaptive=p.adaptiveHands;
+ const p=profile(),look=watchStyle(p.style),{image,color,darkArt}=dialBackground(p),adaptive=p.adaptiveHands;
+ const preview=previews.get(p.name);
+ $('#previewNote').hidden=!preview;
+ $('#previewNote span').textContent=preview?'Preview only · '+artLabel(preview):'';
  values.windSpeed=({'km/h':18,'mph':11,'kt':10,'m/s':5})[p.wind||'m/s']+' '+(p.wind||'m/s');
  const light=isLight(color),ink=light?'#182b31':'#e2e2e6',muted=light?'#45545a':'#c6ced5';
- const handInk=look.handColor||ink,second=look.secondsColor||(light?'#ad4123':'#f79450');
+ const handInk=Dial.dialInk(look.handColor,darkArt)||ink,second=Dial.dialInk(look.secondsColor,darkArt)||(light?'#ad4123':'#f79450');
  const time=+$('#time').value;
  const opts=Dial.settings(p,dialSchema),radius=deviceRadius(),scale=208/radius;
  $('#face').style.maxWidth=(2*radius+16)+'px';
@@ -872,7 +983,7 @@ function draw(){
  if(opts.markers==='classic')svg+='<g transform="scale('+(1-inset/208)+')">';
  for(let k=0;opts.markers==='classic'&&k<60;k++){
    if(k%5&&p.minutes===false)continue;
-   const tick=look.markerColor||(p.layout==='christmas'&&k%15?(k%10?'#55bf94':'#eb5152'):p.layout==='pom'&&!light?'#fff':ink);
+   const tick=Dial.dialInk(look.markerColor,darkArt)||(p.layout==='christmas'&&k%15?(k%10?'#55bf94':'#eb5152'):p.layout==='pom'&&!light?'#fff':ink);
    const slim=look.markers==='slim',cardinal=k%15===0;
    svg+='<g transform="rotate('+k*6+')" stroke-linecap="round">';
    if(k%5)svg+='<path d="M0 -199V-195" stroke="'+(light?'#948979':'#55555c')+'" stroke-width="2"/>';
@@ -988,10 +1099,10 @@ function renderRoster(){
    select.setAttribute('aria-current',String(active===i));select.onclick=()=>focusProfile(i);
    const pin=f.indexOf(p.name);
    star.className='star'+(pin>=0?' pinned':'');star.textContent=pin>=0?'★':'☆';
-   star.title=pin>=0?'Remove from picker':'Add to picker';
+   star.title=pin>=0?'Unpin favorite':'Pin favorite';
    star.setAttribute('aria-label',star.title+' · '+p.name);
    star.onclick=()=>{
-     if(pin<0&&f.length===6)return message('Unstar a favorite first. The quick picker holds six.');
+     if(pin<0&&f.length===6)return message('Unstar a favorite first. All profiles are available after the six favorites.');
      if(pin>=0&&f.length===1)return message('Keep at least one favorite.');
      message('');mutate(()=>pin>=0?f.splice(pin,1):f.push(p.name));
    };
@@ -1003,13 +1114,18 @@ function renderRoster(){
    const b=nav.getBoundingClientRect(),c=selected.getBoundingClientRect();
    if(c.left<b.left||c.right>b.right)nav.scrollLeft+=c.left-b.left;
  }
- $('#favoriteCount').textContent=f.length+' of 6 favorites · Star to pin';
+ $('#favoriteCount').textContent=f.length+' of 6 favorites · All '+ps.length+' profiles appear in the menu, favorites first.';
  $('#new').disabled=$('#copy').disabled=ps.length>=32;
  $('#delete').disabled=ps.length===1;
  $('#up').disabled=!active;$('#down').disabled=active===ps.length-1;
 }
 const optionalColors=['markerColor','handColor','secondsColor'];
 const watchStyle=(name=config.defaultStyle)=>config.styles.find(s=>s.name===name);
+function dialBackground(p){
+ const style=watchStyle(p.style),image=previews.get(p.name)||p.background?.image||style.image;
+ const darkArt=own(bundledArt,image);
+ return {image,darkArt,color:darkArt?'#000000':p.background?.color||style.background};
+}
 function isLight(color){
  const rgb=parseInt(color.slice(1),16);
  return ((rgb>>16)*299+((rgb>>8)&255)*587+(rgb&255)*114)>=145000;
@@ -1067,9 +1183,12 @@ $('#deleteStyle').onclick=()=>ask('Delete '+config.defaultStyle+'?','Profiles pi
 }));
 function refresh(){
  const p=profile(),bg=p.background||{};
+ closePicker();
  art=new Map([...builtins,...Object.entries(config.artwork||{})]);
+ for(const [name,key] of previews)if(!art.has(key)||!config.profiles.some(p=>p.name===name))previews.delete(name);
  options();renderRoster();showStyles(p);showDisplay(p);
  $('#name').textContent=p.name+(p.style?' · pinned to '+p.style:'');
+ $('#shortName').value=p.shortName||'';$('#shortError').textContent='';
  $('#color').value=bg.color||watchStyle(p.style).background;$('#bg').value=bg.image||'';
  $('#inherit').setAttribute('aria-pressed',!bg.color);
  $('#fade').checked=!!p.adaptiveHands;$('#minutes').checked=p.minutes!==false;
@@ -1077,11 +1196,18 @@ function refresh(){
  $('#action').value=config.centerHold;$('#revision').value=config.revision;
  $('#undo').disabled=!previous.length;
  $('#element').replaceChildren(...list().map(([key],j)=>new Option(own(labels,key)?labels[key]:key,j,false,index===j)));
- const uses=artworkUses(config);
- const uploads=Object.keys(config.artwork||{});
- const unused=uploads.filter(key=>!uses.has(key));
- showArtwork(uses,uploads,unused);updateBudget(uploads.filter(k=>uses.has(k)),unused.length);draw();
+ const budget=watchBudget();
+ showArtwork(budget.uses,budget.uploads,budget.unused);updateBudget(budget);showBackgrounds();draw();
 }
+$('#shortName').onchange=e=>{
+ const name=e.target.value.trim(),p=profile();
+ if((name&&(!isName(name)||name.length>10))||config.profiles.some(other=>other!==p&&(other.shortName||other.name)===(name||p.name))){
+   e.target.value=p.shortName||'';
+   $('#shortError').textContent='Use a unique menu name of up to 10 characters, starting with a letter or digit.';
+   return;
+ }
+ mutate(()=>{if(name&&name!==p.name)p.shortName=name;else delete p.shortName});
+};
 function ask(title,hint,value,callback,items=config.profiles){
  const form=$('#form'),entry=$('#entry'),dialog=$('#modal');
  $('#apply').textContent='Apply';
@@ -1090,7 +1216,7 @@ function ask(title,hint,value,callback,items=config.profiles){
  $('#cancel').onclick=()=>dialog.close();
  form.onsubmit=e=>{
    e.preventDefault();const n=entry.value.trim();
-   if(value!==null&&(!isName(n)||items.some(p=>p.name===n))){
+   if(value!==null&&(!isName(n)||items.some(p=>p.name===n||p.shortName===n))){
      $('#error').textContent='Use a unique name starting with a letter or digit. Spaces, + and - are allowed.';return;
    }
    dialog.close();callback(n);
@@ -1103,7 +1229,7 @@ for(const [id,title] of [['new','New profile'],['copy','Duplicate profile'],['re
      config.favorites=config.favorites.map(name=>name===profile().name?n:name);profile().name=n;
    }else{
      const p=id==='new'?{layout:'classic',slots:{bottom:'date'}}:structuredClone(profile());
-     p.name=n;active=config.profiles.push(p)-1;index=0;
+     p.name=n;delete p.shortName;active=config.profiles.push(p)-1;index=0;
    }
  }));
 }
@@ -1120,7 +1246,7 @@ $('#undo').onclick=()=>{
  restoreCheckpoint();message('');saveDraft();refresh();
 };
 $('#reset').onclick=()=>ask('Reset all profiles?','Restore the last saved configuration.',null,()=>{
- checkpoint();config=structuredClone(baseline);active=index=0;
+ checkpoint();previews.clear();config=structuredClone(baseline);active=index=0;
  try{localStorage.removeItem(draftKey)}catch{}
  $('#status').textContent='Loaded v'+config.revision;message('');refresh();
 });
@@ -1141,6 +1267,7 @@ $('#remove').onclick=()=>mutate(()=>{
 $('#color').oninput=e=>mutate(()=>{(profile().background??={}).color=e.target.value});
 $('#inherit').onclick=()=>mutate(()=>{if(profile().background)delete profile().background.color});
 $('#bg').onchange=e=>mutate(()=>{
+ previews.delete(profile().name);
  if(e.target.value)(profile().background??={}).image=e.target.value;
  else if(profile().background)delete profile().background.image;
 });
@@ -1185,7 +1312,7 @@ $('#import').onchange=async e=>{
    const c=validate(JSON.parse(await file.text()));
    for(const uri of Object.values(c.artwork||{}))await checkImage(uri);
    ask('Import '+c.profiles.length+' profiles?','Replace the current draft. The local watch endpoint stays private.',null,()=>{
-     checkpoint();config=c;active=index=0;message('');change();
+     checkpoint();previews.clear();config=c;active=index=0;message('');change();
    });
  }catch(err){message('Import failed. '+err.message)}
 };
@@ -1228,7 +1355,7 @@ function publicationSummary(before,after){
  const removed=Object.keys(oldArt).filter(key=>!Object.hasOwn(newArt,key));
  if(added.length)lines.push('Added or replaced PNGs · '+added.join(', '));
  if(removed.length)lines.push('Deleted PNGs · '+removed.join(', '));
- for(const [key,label] of [['defaultStyle','Default style'],['favorites','Favorites'],['centerHold','Center hold']]){
+ for(const [key,label] of [['defaultStyle','Default style'],['favorites','Favorites'],['centerHold','Center hold'],['backgrounds','6 o’clock backgrounds']]){
    if(JSON.stringify(before[key])!==JSON.stringify(after[key]))lines.push(label+' changed');
  }
  return lines.join('\n');
@@ -1351,29 +1478,70 @@ for(const k of ['clock','radius']){
  const [,t,r]=field();moveField(t,r,j+1);
 }));
 $('#guides').onchange=draw;
-function closePicker(){clearTimeout(hide);clearTimeout(hold);menu.hidden=true}
-function openPicker(styles=false){
- $('#chooser b').textContent=styles?'Watch style · hold to select':'Hold to select';
- $('#choices').replaceChildren();
- for(const name of styles?config.styles.map(s=>s.name):config.favorites){
-  const b=document.createElement('button');b.textContent=name;b.dataset.active=name===(styles?config.defaultStyle:profile().name);
-  function select(){closePicker();if(styles)return mutate(()=>config.defaultStyle=name);focusProfile(config.profiles.findIndex(p=>p.name===name))}
-  b.onpointerdown=()=>{clearTimeout(hold);hold=setTimeout(select,520)};
-  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(hold);
-  b.onclick=e=>{if(e.detail===0)select()};
-  $('#choices').append(b);
- }
- menu.hidden=false;clearTimeout(hide);hide=setTimeout(closePicker,12000);
+let pickerButton;
+function closePicker(){
+ clearTimeout(hold);
+ if(menu.contains(document.activeElement))pickerButton?.focus({preventScroll:true});
+ menu.hidden=true;
 }
-$('#open').onclick=()=>openPicker();$('#close').onclick=closePicker;
-document.onkeydown=e=>{if(e.key==='Escape')closePicker()};
+function pickerOrder(c){
+ const names=c.profiles.map(p=>p.name);
+ return [...c.favorites,...names.filter(n=>!c.favorites.includes(n))].map(n=>names.indexOf(n));
+}
+function openPicker(kind='Profiles'){
+ drag=origin=null;
+ pickerButton=$(kind==='Profiles'?'#open':'#open'+kind);
+ $('#chooser b').textContent=kind;
+ const choices=$('#choices');
+ choices.replaceChildren();
+ function add(name,selected,select){
+   const b=document.createElement('button');b.textContent=name;b.dataset.active=selected;
+   b.onclick=()=>{closePicker();select()};
+   choices.append(b);
+ }
+ if(kind==='Styles'){
+   for(const s of config.styles)add(s.name,s.name===config.defaultStyle,()=>mutate(()=>config.defaultStyle=s.name));
+ }else if(kind==='Backgrounds'){
+   const preview=previews.get(profile().name);
+   add('Default',!preview,()=>previewBackground(null));
+   for(const key of config.backgrounds)add(artLabel(key),preview===key,()=>previewBackground(key));
+ }else{
+   for(const i of pickerOrder(config)){
+     const p=config.profiles[i];add(p.shortName||p.name,i===active,()=>focusProfile(i));
+   }
+ }
+ menu.hidden=false;
+ choices.scrollTop=0;
+ choices.firstChild.focus({preventScroll:true});
+}
+$('#open').onclick=()=>openPicker();
+$('#openStyles').onclick=()=>openPicker('Styles');
+$('#openBackgrounds').onclick=()=>openPicker('Backgrounds');
+$('#close').onclick=closePicker;
+document.addEventListener('keydown',e=>{
+ if(menu.hidden)return;
+ if(e.key==='Escape'){e.preventDefault();closePicker();return}
+ if(!menu.contains(e.target))return;
+ const choices=$('#choices'),rows=choices.children;
+ const step=rows[0].getBoundingClientRect().height;
+ const center=Math.round(choices.scrollTop/step);
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   const i=Math.max(0,Math.min(rows.length-1,center+(e.key==='ArrowDown'?1:-1)));
+   choices.scrollTop=i*step;rows[i].focus({preventScroll:true});
+ }else if(e.key==='Enter'&&e.target!==$('#close')){
+   e.preventDefault();rows[center]?.click();
+ }
+});
 function point(e){
  const b=dial.getBoundingClientRect();return [(e.clientX-b.left)*432/b.width-216,(e.clientY-b.top)*432/b.height-216];
 }
 dial.oncontextmenu=menu.oncontextmenu=e=>e.preventDefault();
 dial.onpointerdown=e=>{
  const [x,y]=origin=point(e);dial.setPointerCapture(e.pointerId);
- if(y< -150&&Math.abs(x)<50&&config.centerHold!=='disabled'){hold=setTimeout(()=>openPicker(true),520);return}
+ if(Math.abs(y)>150&&Math.abs(x)<50&&config.centerHold!=='disabled'){
+   hold=setTimeout(()=>openPicker(y>0?'Backgrounds':'Styles'),520);
+ }
  if(Math.hypot(x,y)<44){hold=setTimeout(()=>{
    const action=$('#action').value;
    if(action==='picker')openPicker();

@@ -10,6 +10,10 @@ from copy import deepcopy
 import re
 from xml.etree import ElementTree as ET
 
+# Only these originals are shared with the public Designer and every watch.
+BUNDLED_BACKGROUNDS = ('contours','alpine','aperture','star_map','blossom','waves',
+                       'maple','frost','circuit','isometric','orbit','signal')
+
 # Shared dial coordinates in fractions of the radius, relative to the hub.
 slots = {
     'top': (0,-.46), 'bottom': (0,.46), 'bottomArt': (0,.41),
@@ -153,7 +157,7 @@ def compile_config(config, root):
     revision = options.get('revision',1)
     if type(revision) != int or not 1 <= revision <= 2147483647:
         raise SystemExit('revision must be a positive 32-bit integer')
-    if set(options)-{'profiles','centerHold','updateUrl','artwork','revision','favorites','styles','defaultStyle'}:
+    if set(options)-{'profiles','centerHold','updateUrl','artwork','backgrounds','revision','favorites','styles','defaultStyle'}:
         raise SystemExit('Unknown configuration option')
     if url is not None:
         try:
@@ -171,8 +175,17 @@ def compile_config(config, root):
         raise SystemExit('Expected 1 to 32 profiles')
     assets = {}
     images = ET.Element('resources')
+    # These originals ship in every PRG. The update only needs their keys.
+    bundled = {}
+    for key in BUNDLED_BACKGROUNDS:
+        png = root/'resources/backgrounds'/f'{key}.png'
+        if not png.is_file():
+            raise SystemExit(f'Missing bundled background: {png.name}')
+        bundled[key] = 'data:image/png;base64,' + base64.b64encode(png.read_bytes()).decode('ascii')
+        assets[key] = 'Art_' + key
+        ET.SubElement(images, 'bitmap', id=assets[key], filename='backgrounds/'+png.name, packingFormat='png')
     for png in sorted((root/'resources/artwork').glob('*.png')):
-        if png.stem in elements or not re.fullmatch('[a-z][a-z0-9_]*', png.stem):
+        if png.stem in elements or png.stem in assets or not re.fullmatch('[a-z][a-z0-9_]*', png.stem):
             raise SystemExit(f'Invalid or reserved artwork name: {png.name}')
         assets[png.stem] = 'Art_' + png.stem
         ET.SubElement(images, 'bitmap', id=assets[png.stem], filename='artwork/'+png.name)
@@ -225,12 +238,21 @@ def compile_config(config, root):
     inline = options.get('artwork',{})
     if not isinstance(inline,dict):
         raise SystemExit('artwork must map names to PNG data URLs')
+    # Revisions 7 and 8 carried the same PNGs as editable uploads.
+    for key in bundled.keys() & inline.keys():
+        if inline.pop(key) != bundled[key]:
+            raise SystemExit(f'Rename the custom upload "{key}" and its uses. This name is bundled.')
     originals = {}
     for key in inline:
         if key in elements or key in assets or not re.fullmatch('[a-z][a-z0-9_]{0,31}',key):
             raise SystemExit(f'Invalid or duplicate artwork name: {key}')
         assets[key] = 'Art_' + key
     elements.update(assets)
+    backgrounds = options.get('backgrounds', list(bundled))
+    if (not isinstance(backgrounds,list) or
+            any(not isinstance(key,str) or key not in assets for key in backgrounds) or
+            len(set(backgrounds)) != len(backgrounds)):
+        raise SystemExit('backgrounds must list distinct artwork keys')
 
     def placement(entry):
         if not isinstance(entry, dict) or set(entry) - {'element','at','radius','size'}:
@@ -258,7 +280,7 @@ def compile_config(config, root):
     fields = []
     for p in profiles:
         if (not isinstance(p, dict) or not {'name','layout'} <= set(p) <= {
-                'name','layout','wind','minutes','slots','elements','background','adaptiveHands','style',*dial_schema}
+                'name','shortName','layout','wind','minutes','slots','elements','background','adaptiveHands','style',*dial_schema}
             or not isinstance(p.get('adaptiveHands', False), bool)
             or not isinstance(p.get('minutes', True), bool)
             or not isinstance(p['name'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 +-]{0,23}', p['name'])
@@ -267,6 +289,9 @@ def compile_config(config, root):
             raise SystemExit(f'Invalid or duplicate profile: {p}')
         if 'style' in p and p['style'] not in style_names:
             raise SystemExit(f"{p['name']}: unknown watch style")
+        if 'shortName' in p and (not isinstance(p['shortName'],str) or
+                                 not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 +-]{0,9}',p['shortName'])):
+            raise SystemExit(f"{p['name']}: expected a shortName of 1–10 characters")
         pins.append(style_names.index(p['style']) if 'style' in p else -1)
         names.add(p['name'])
         mapping = p.get('slots', {})
@@ -296,6 +321,9 @@ def compile_config(config, root):
         p['fields'] = fields[-1]
 
     order = [p['name'] for p in profiles]
+    menu_names = [p.get('shortName',p['name']) for p in profiles]
+    if len(set(menu_names)) != len(order):
+        raise SystemExit('Profile picker names must be distinct')
     favorites = options.get('favorites',order[:6])
     if (not isinstance(favorites,list) or not 1 <= len(favorites) <= 6 or
             any(not isinstance(n,str) or n not in names for n in favorites) or len(set(favorites))!=len(favorites)):
@@ -310,6 +338,11 @@ def compile_config(config, root):
     }}
     used = {entry[0] for group in fields for entry in group} | {style[1] for style in styles}
     used.update(row[7] for row in library)
+    if menu_names != order:
+        payload['shortNames'] = [p.get('shortName') for p in profiles]
+    if 'backgrounds' in options:
+        payload['backgrounds'] = backgrounds
+    used.update(backgrounds)
     # Keep the entire library in the editable source. Only referenced uploads
     # need a resource in the USB build and a thumbnail in the wireless update.
     downloads = {}
@@ -327,6 +360,7 @@ def compile_config(config, root):
     if sum(costs.values())>49152 or len(encoded)>12000:
         encoded = None
     return SimpleNamespace(profiles=profiles,hold=hold,url=url,revision=revision,indices=indices,
+                           bundled=bundled,backgrounds=backgrounds,short_names=payload.get('shortNames',[]),
                            library=library,default_style=default_style,pins=pins,
                            assets=assets,images=images,pictures=pictures,versions=downloads,art_bytes=sum(costs.values()),inline=originals.keys(),originals=originals,elements=elements,
                            settings=settings,styles=styles,fields=fields,encoded=encoded)
@@ -347,11 +381,11 @@ def write_download(catalog, folder):
     manifest.write_text(catalog.encoded)
 
 
-def render_designer(template, config, local_art=()):
+def render_designer(template, config, local_art=(), bundled=None):
     """Keep local endpoints out of designer exports and escape inline script data."""
     public = dict(config) if isinstance(config,dict) else {'profiles':config}
     public.pop('updateUrl',None)
-    for name,value in [('seed',public),('dialSchema',dial_schema),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
+    for name,value in [('seed',public),('bundledArt',bundled or {}),('dialSchema',dial_schema),('fallbackStyles',fallback_styles),('localArt',local_art),('slots',slots),('metrics',metrics)]:
         data = json.dumps(value,ensure_ascii=False).replace('<',r'\u003c')
         template = re.sub(r'^const '+name+r' = .*;$',lambda _: 'const '+name+' = '+data+';',template,flags=re.M)
     return template

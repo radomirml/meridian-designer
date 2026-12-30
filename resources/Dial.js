@@ -247,5 +247,11 @@ function bar(pen,opts,x,y,r,size,ratio,accent,light){
    if(ratio*segments>i)pen.rect(px,y-thickness/2,round(w*Math.min(1,ratio*segments-i)),thickness,color||accent);
  }
 }
-return {labels,bars,locations,settings,encode,solarDay,position,readings,hourlySample,shortcuts,hm,inset,rim,photoColor,clockBox,clock,barWidth,bar};
+// Keep the watch and both previews legible on dark line art.
+function dialInk(color,darkArt){
+ if(!darkArt||!color)return color;
+ const rgb=parseInt(color.slice(1),16);
+ return (rgb>>16)*299+((rgb>>8)&255)*587+(rgb&255)*114<100000?null:color;
+}
+return {dialInk,labels,bars,locations,settings,encode,solarDay,position,readings,hourlySample,shortcuts,hm,inset,rim,photoColor,clockBox,clock,barWidth,bar};
 })();
