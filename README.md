@@ -28,8 +28,8 @@ succeed. A failed deployment leaves the commit in GitHub and the previous site l
 
 ## Watch menus
 
-Install the latest watch app over USB for the higher-contrast versions of all
-twelve backgrounds. Later menu changes can travel in a normal profile update.
+Install the latest watch app over USB to use all twelve built-in backgrounds
+at 80% strength. Later menu changes can travel in a normal profile update.
 
 | Hold on the awake face | Choose |
 | --- | --- |
@@ -130,7 +130,9 @@ Terrain, cloud and atmospheric conditions affect the light you see.
 ## Artwork library
 
 Open **Artwork** to see thumbnails and the fields and backgrounds using each one.
-The library includes twelve high-contrast line backgrounds for dark dials. Select
+The library includes twelve line backgrounds for dark dials. The small library
+thumbnails are brightened for visibility. The dial preview and downloaded PNGs
+use the same artwork as the watch. Select
 **Background** to apply one to the current profile, or click a filename to
 download the original 454 × 454 PNG. The built-ins live in
 `resources/backgrounds/`. Use a new name for a custom variant.
